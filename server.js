@@ -15,6 +15,7 @@ const authRoutes = require("./routes/authRoutes");
 const employeeRoutes = require("./routes/employeeRoutes");
 const attendanceRoutes = require("./routes/attendanceRoutes");
 const adminAttendanceRoutes = require("./routes/adminAttendanceRoutes");
+const leaveRoutes = require("./routes/leaveRoutes");
 
 // General middleware
 app.use(cors());
@@ -34,6 +35,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/employees", employeeRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/admin/attendance", adminAttendanceRoutes);
+app.use("/api/leaves", leaveRoutes);
 
 // Test route
 app.get("/", (req, res) => {
