@@ -6,6 +6,9 @@ const cors = require("cors");
 const path = require("path"); // Import Node.js path module
 
 const app = express();
+// General middleware
+app.use(cors());
+app.use(express.json());
 
 // Import error handling middleware
 const errorHandler = require("./middleware/errorMiddleware");
@@ -16,18 +19,18 @@ const employeeRoutes = require("./routes/employeeRoutes");
 const attendanceRoutes = require("./routes/attendanceRoutes");
 const adminAttendanceRoutes = require("./routes/adminAttendanceRoutes");
 const leaveRoutes = require("./routes/leaveRoutes");
+const projectRoutes = require("./routes/projectRoutes");
+const taskRoutes = require("./routes/taskRoutes");
 
-// General middleware
-app.use(cors());
-app.use(express.json());
+
 
 // Database connection
 require("./config/db");
 
 // Serve uploaded employee photos
 app.use(
-    "/uploads",
-    express.static(path.join(__dirname, "uploads"))
+  "/uploads/employees",
+  express.static(path.join(__dirname, "uploads", "employees"))
 );
 
 // Register API routes
@@ -36,6 +39,8 @@ app.use("/api/employees", employeeRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/admin/attendance", adminAttendanceRoutes);
 app.use("/api/leaves", leaveRoutes);
+app.use("/api/projects", projectRoutes);
+app.use("/api/tasks", taskRoutes);
 
 // Test route
 app.get("/", (req, res) => {
