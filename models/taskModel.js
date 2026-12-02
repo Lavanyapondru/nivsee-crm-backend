@@ -1,219 +1,3 @@
-
-// const db = require("../config/db");
-
-// // ==========================================
-// // 1. GET ALL TASKS (ADMIN)
-// // ==========================================
-// const getAllTasks = async () => {
-//     const [rows] = await db.promise().execute(
-//         `SELECT
-//             t.*,
-//             p.project_name AS projectName,
-//             e.name AS employeeName,
-//             ed.employee_code AS employeeCode,
-//             a.name AS assignedByName
-//          FROM tasks t
-//          LEFT JOIN projects p ON t.project_id = p.id
-//          LEFT JOIN employees e ON t.employee_id = e.id
-//          LEFT JOIN employee_details ed ON e.id = ed.employee_id
-//          LEFT JOIN admins a ON t.assigned_by = a.id
-//          ORDER BY t.assigned_at DESC`
-//     );
-
-//     return rows;
-// };
-
-
-// // ==========================================
-// // 2. GET TASK BY ID
-// // ==========================================
-// const getTaskById = async (taskId) => {
-//     const [rows] = await db.promise().execute(
-//         `SELECT
-//             t.*,
-//             p.project_name AS projectName,
-//             e.name AS employeeName,
-//             ed.employee_code AS employeeCode,
-//             a.name AS assignedByName
-//          FROM tasks t
-//          LEFT JOIN projects p ON t.project_id = p.id
-//          LEFT JOIN employees e ON t.employee_id = e.id
-//          LEFT JOIN employee_details ed ON e.id = ed.employee_id
-//          LEFT JOIN admins a ON t.assigned_by = a.id
-//          WHERE t.id = ?`,
-//         [taskId]
-//     );
-
-//     return rows[0];
-// };
-
-
-// // ==========================================
-// // 3. GET TASKS BY EMPLOYEE ID
-// // ==========================================
-// const getEmployeeTasks = async (employeeId) => {
-//     const [rows] = await db.promise().execute(
-//         `SELECT
-//             t.*,
-//             p.project_name AS projectName,
-//             e.name AS employeeName,
-//             ed.employee_code AS employeeCode,
-//             a.name AS assignedByName
-//          FROM tasks t
-//          LEFT JOIN projects p ON t.project_id = p.id
-//          LEFT JOIN employees e ON t.employee_id = e.id
-//          LEFT JOIN employee_details ed ON e.id = ed.employee_id
-//          LEFT JOIN admins a ON t.assigned_by = a.id
-//          WHERE t.employee_id = ?
-//          ORDER BY t.assigned_at DESC`,
-//         [employeeId]
-//     );
-
-//     return rows;
-// };
-
-
-// // ==========================================
-// // 4. CREATE / ASSIGN TASK
-// // ==========================================
-// const createTask = async (taskData) => {
-//     const {
-//         project_id,
-//         employee_id,
-//         task_name,
-//         description,
-//         deadline,
-//         status,
-//         assigned_by
-//     } = taskData;
-
-//     const [result] = await db.promise().execute(
-//         `INSERT INTO tasks
-//         (
-//             project_id,
-//             employee_id,
-//             task_name,
-//             description,
-//             deadline,
-//             status,
-//             assigned_by
-//         )
-//         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-//         [
-//             project_id,
-//             employee_id,
-//             task_name,
-//             description || null,
-//             deadline || null,
-//             status || "Pending",
-//             assigned_by
-//         ]
-//     );
-
-//     return getTaskById(result.insertId);
-// };
-
-
-// // ==========================================
-// // 5. UPDATE TASK DETAILS (ADMIN)
-// // ==========================================
-// const updateTask = async (taskId, taskData) => {
-//     const {
-//         project_id,
-//         employee_id,
-//         task_name,
-//         description,
-//         deadline,
-//         status
-//     } = taskData;
-
-//     const [result] = await db.promise().execute(
-//         `UPDATE tasks
-//          SET
-//             project_id = ?,
-//             employee_id = ?,
-//             task_name = ?,
-//             description = ?,
-//             deadline = ?,
-//             status = ?
-//          WHERE id = ?`,
-//         [
-//             project_id,
-//             employee_id,
-//             task_name,
-//             description || null,
-//             deadline || null,
-//             status,
-//             taskId
-//         ]
-//     );
-
-//     if (result.affectedRows === 0) {
-//         return null;
-//     }
-
-//     return getTaskById(taskId);
-// };
-
-
-// // ==========================================
-// // 6. UPDATE TASK STATUS AND PROGRESS
-// // ==========================================
-// const updateTaskStatus = async (
-//     taskId,
-//     employeeId,
-//     status,
-//     employeeMessage
-// ) => {
-//     const [result] = await db.promise().execute(
-//         `UPDATE tasks
-//          SET
-//             status = ?,
-//             employee_message = ?,
-//             employee_submitted_at = CURRENT_TIMESTAMP
-//          WHERE id = ? AND employee_id = ?`,
-//         [
-//             status,
-//             employeeMessage || null,
-//             taskId,
-//             employeeId
-//         ]
-//     );
-
-//     if (result.affectedRows === 0) {
-//         return null;
-//     }
-
-//     return getTaskById(taskId);
-// };
-
-
-// // ==========================================
-// // 7. DELETE TASK
-// // ==========================================
-// const deleteTask = async (taskId) => {
-//     const [result] = await db.promise().execute(
-//         "DELETE FROM tasks WHERE id = ?",
-//         [taskId]
-//     );
-
-//     return result.affectedRows > 0;
-// };
-
-
-// // ==========================================
-// // EXPORT MODEL FUNCTIONS
-// // ==========================================
-// module.exports = {
-//     getAllTasks,
-//     getTaskById,
-//     getEmployeeTasks,
-//     createTask,
-//     updateTask,
-//     updateTaskStatus,
-//     deleteTask
-// };
-
 const db = require("../config/db");
 
 const pool = db.promise();
@@ -244,8 +28,11 @@ const getTaskById = async (taskId) => {
     `SELECT
         t.*,
         p.project_name AS projectName,
-        e.name AS employeeName,
-        ed.employee_code AS employeeCode,
+       e.name AS employeeName,
+       ed.employee_code AS employeeCode,
+       e.role AS employeeRole,
+       e.designation AS employeeDesignation,
+       e.department AS employeeDepartment,
         a.name AS assignedByName
      FROM tasks t
      LEFT JOIN projects p ON t.project_id = p.id
@@ -267,8 +54,11 @@ const getAllTasks = async () => {
     `SELECT
         t.*,
         p.project_name AS projectName,
-        e.name AS employeeName,
-        ed.employee_code AS employeeCode,
+       e.name AS employeeName,
+ed.employee_code AS employeeCode,
+e.role AS employeeRole,
+e.designation AS employeeDesignation,
+e.department AS employeeDepartment,
         a.name AS assignedByName
      FROM tasks t
      LEFT JOIN projects p ON t.project_id = p.id
@@ -290,7 +80,10 @@ const getEmployeeTasks = async (employeeId) => {
         t.*,
         p.project_name AS projectName,
         e.name AS employeeName,
-        ed.employee_code AS employeeCode,
+ed.employee_code AS employeeCode,
+e.role AS employeeRole,
+e.designation AS employeeDesignation,
+e.department AS employeeDepartment,
         a.name AS assignedByName
      FROM tasks t
      LEFT JOIN projects p ON t.project_id = p.id
@@ -305,6 +98,7 @@ const getEmployeeTasks = async (employeeId) => {
   return rows;
 };
 
+
 // ==========================================
 // 3. CREATE / ASSIGN TASK (ADMIN)
 // ==========================================
@@ -315,6 +109,7 @@ const createTask = async (taskData) => {
     task_name,
     description,
     deadline,
+    estimated_hours,
     assigned_by
   } = taskData;
 
@@ -325,22 +120,26 @@ const createTask = async (taskData) => {
         task_name,
         description,
         deadline,
+        estimated_hours,
         status,
         assigned_by
      )
-     VALUES (?, ?, ?, ?, ?, 'Pending', ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)`,
     [
       project_id,
       employee_id,
       task_name,
       description || null,
       deadline || null,
+      estimated_hours ?? null,
       assigned_by
     ]
   );
 
   return getTaskById(result.insertId);
 };
+
+
 
 // ==========================================
 // 4. UPDATE TASK DETAILS (ADMIN)
@@ -351,7 +150,8 @@ const updateTask = async (taskId, taskData) => {
     employee_id,
     task_name,
     description,
-    deadline
+    deadline,
+    estimated_hours
   } = taskData;
 
   const [result] = await pool.execute(
@@ -361,7 +161,8 @@ const updateTask = async (taskId, taskData) => {
         employee_id = ?,
         task_name = ?,
         description = ?,
-        deadline = ?
+        deadline = ?,
+        estimated_hours = ?
      WHERE id = ?
        AND status = 'Pending'`,
     [
@@ -370,6 +171,7 @@ const updateTask = async (taskId, taskData) => {
       task_name,
       description || null,
       deadline || null,
+      estimated_hours ?? null,
       taskId
     ]
   );
@@ -380,6 +182,7 @@ const updateTask = async (taskId, taskData) => {
 
   return getTaskById(taskId);
 };
+
 
 // ==========================================
 // 5. START OR RESUME TASK (EMPLOYEE)

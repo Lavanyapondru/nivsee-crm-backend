@@ -1,242 +1,3 @@
-
-// const taskModel = require("../models/taskModelOld");
-
-// // ==========================================
-// // 1. GET ALL TASKS (ADMIN)
-// // ==========================================
-// const getAllTasks = async (req, res, next) => {
-//     try {
-//         const tasks = await taskModel.getAllTasks();
-
-//         return res.status(200).json({
-//             message: "Tasks fetched successfully",
-//             tasks
-//         });
-//     } catch (error) {
-//         next(error);
-//     }
-// };
-
-
-// // ==========================================
-// // 2. GET TASK BY ID (ADMIN)
-// // ==========================================
-// const getTaskById = async (req, res, next) => {
-//     try {
-//         const { taskId } = req.params;
-
-//         const task = await taskModel.getTaskById(taskId);
-
-//         if (!task) {
-//             return res.status(404).json({
-//                 message: "Task not found"
-//             });
-//         }
-
-//         return res.status(200).json({
-//             message: "Task fetched successfully",
-//             task
-//         });
-//     } catch (error) {
-//         next(error);
-//     }
-// };
-
-
-// // ==========================================
-// // 3. GET LOGGED-IN EMPLOYEE TASKS
-// // ==========================================
-// const getEmployeeTasks = async (req, res, next) => {
-//     try {
-//         // Employee ID comes from verified JWT
-//         const employeeId = req.user.id;
-
-//         const tasks = await taskModel.getEmployeeTasks(employeeId);
-
-//         return res.status(200).json({
-//             message: "Employee tasks fetched successfully",
-//             tasks
-//         });
-//     } catch (error) {
-//         next(error);
-//     }
-// };
-
-
-// // ==========================================
-// // 4. CREATE / ASSIGN TASK (ADMIN)
-// // ==========================================
-// const createTask = async (req, res, next) => {
-//     try {
-//         const {
-//             project_id,
-//             employee_id,
-//             task_name,
-//             description,
-//             deadline,
-//             status
-//         } = req.body;
-
-//         // Validate required fields
-//         if (!project_id || !employee_id || !task_name) {
-//             return res.status(400).json({
-//                 message: "Project, employee and task name are required"
-//             });
-//         }
-
-//         // Admin ID comes from verified JWT
-//         const assigned_by = req.user.id;
-
-//         const task = await taskModel.createTask({
-//             project_id,
-//             employee_id,
-//             task_name,
-//             description,
-//             deadline,
-//             status,
-//             assigned_by
-//         });
-
-//         return res.status(201).json({
-//             message: "Task assigned successfully",
-//             task
-//         });
-//     } catch (error) {
-//         next(error);
-//     }
-// };
-
-
-// // ==========================================
-// // 5. UPDATE TASK DETAILS (ADMIN)
-// // ==========================================
-// const updateTask = async (req, res, next) => {
-//     try {
-//         const { taskId } = req.params;
-
-//         const {
-//             project_id,
-//             employee_id,
-//             task_name,
-//             description,
-//             deadline,
-//             status
-//         } = req.body;
-
-//         if (!project_id || !employee_id || !task_name || !status) {
-//             return res.status(400).json({
-//                 message: "Project, employee, task name and status are required"
-//             });
-//         }
-
-//         const task = await taskModel.updateTask(taskId, {
-//             project_id,
-//             employee_id,
-//             task_name,
-//             description,
-//             deadline,
-//             status
-//         });
-
-//         if (!task) {
-//             return res.status(404).json({
-//                 message: "Task not found"
-//             });
-//         }
-
-//         return res.status(200).json({
-//             message: "Task updated successfully",
-//             task
-//         });
-//     } catch (error) {
-//         next(error);
-//     }
-// };
-
-
-// // ==========================================
-// // 6. UPDATE TASK STATUS AND PROGRESS
-// // (EMPLOYEE)
-// // ==========================================
-// const updateTaskStatus = async (req, res, next) => {
-//     try {
-//         const { taskId } = req.params;
-//         const { status, employee_message } = req.body;
-
-//         const allowedStatuses = [
-//             "Pending",
-//             "In Progress",
-//             "Completed",
-//             "On Hold"
-//         ];
-
-//         if (!allowedStatuses.includes(status)) {
-//             return res.status(400).json({
-//                 message: "Invalid task status"
-//             });
-//         }
-
-//         const employeeId = req.user.id;
-
-//         const task = await taskModel.updateTaskStatus(
-//             taskId,
-//             employeeId,
-//             status,
-//             employee_message
-//         );
-
-//         if (!task) {
-//             return res.status(404).json({
-//                 message: "Task not found or not assigned to you"
-//             });
-//         }
-
-//         return res.status(200).json({
-//             message: "Task progress submitted successfully",
-//             task
-//         });
-//     } catch (error) {
-//         next(error);
-//     }
-// };
-
-
-// // ==========================================
-// // 7. DELETE TASK (ADMIN)
-// // ==========================================
-// const deleteTask = async (req, res, next) => {
-//     try {
-//         const { taskId } = req.params;
-
-//         const isDeleted = await taskModel.deleteTask(taskId);
-
-//         if (!isDeleted) {
-//             return res.status(404).json({
-//                 message: "Task not found"
-//             });
-//         }
-
-//         return res.status(200).json({
-//             message: "Task deleted successfully"
-//         });
-//     } catch (error) {
-//         next(error);
-//     }
-// };
-
-
-// // ==========================================
-// // EXPORT CONTROLLER FUNCTIONS
-// // ==========================================
-// module.exports = {
-//     getAllTasks,
-//     getTaskById,
-//     getEmployeeTasks,
-//     createTask,
-//     updateTask,
-//     updateTaskStatus,
-//     deleteTask
-// };
 const path = require("path");
 const fs = require("fs");
 const taskModel = require("../models/taskModel");
@@ -300,8 +61,35 @@ const getEmployeeTasks = async (req, res, next) => {
 };
 
 // ==========================================
+// GET TASKS FOR A SELECTED EMPLOYEE (ADMIN)
+// ==========================================
+const getEmployeeTasksByAdmin = async (req, res, next) => {
+  try {
+    const { employeeId } = req.params;
+
+    if (!employeeId) {
+      return res.status(400).json({
+        message: "Employee ID is required"
+      });
+    }
+
+    // Fetch tasks using the selected employee's database ID
+    const tasks = await taskModel.getEmployeeTasks(employeeId);
+
+    return res.status(200).json({
+      message: "Employee task history fetched successfully",
+      tasks
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ==========================================
 // 4. CREATE / ASSIGN TASK (ADMIN)
 // ==========================================
+
 const createTask = async (req, res, next) => {
   try {
     const {
@@ -309,12 +97,24 @@ const createTask = async (req, res, next) => {
       employee_id,
       task_name,
       description,
-      deadline
+      deadline,
+      estimated_hours
     } = req.body;
 
     if (!project_id || !employee_id || !task_name?.trim()) {
       return res.status(400).json({
         message: "Project, employee and task name are required"
+      });
+    }
+
+    const estimatedHours = Number(estimated_hours);
+
+    if (
+      !Number.isFinite(estimatedHours) ||
+      estimatedHours <= 0
+    ) {
+      return res.status(400).json({
+        message: "Please provide valid estimated task hours"
       });
     }
 
@@ -326,6 +126,7 @@ const createTask = async (req, res, next) => {
       task_name: task_name.trim(),
       description,
       deadline,
+      estimated_hours: estimatedHours,
       assigned_by
     });
 
@@ -338,9 +139,11 @@ const createTask = async (req, res, next) => {
   }
 };
 
+
 // ==========================================
 // 5. UPDATE TASK DETAILS (ADMIN)
 // ==========================================
+
 const updateTask = async (req, res, next) => {
   try {
     const { taskId } = req.params;
@@ -350,7 +153,8 @@ const updateTask = async (req, res, next) => {
       employee_id,
       task_name,
       description,
-      deadline
+      deadline,
+      estimated_hours
     } = req.body;
 
     if (!project_id || !employee_id || !task_name?.trim()) {
@@ -359,12 +163,24 @@ const updateTask = async (req, res, next) => {
       });
     }
 
+    const estimatedHours = Number(estimated_hours);
+
+    if (
+      !Number.isFinite(estimatedHours) ||
+      estimatedHours <= 0
+    ) {
+      return res.status(400).json({
+        message: "Please provide valid estimated task hours"
+      });
+    }
+
     const task = await taskModel.updateTask(taskId, {
       project_id,
       employee_id,
       task_name: task_name.trim(),
       description,
-      deadline
+      deadline,
+      estimated_hours: estimatedHours
     });
 
     if (!task) {
@@ -381,6 +197,7 @@ const updateTask = async (req, res, next) => {
     next(error);
   }
 };
+
 
 // ==========================================
 // 6. START TASK (EMPLOYEE)
@@ -472,6 +289,12 @@ const submitTask = async (req, res, next) => {
         message: "Employee completion message is required."
       });
     }
+    // Require at least one screenshot before task completion
+if (uploadedFiles.length === 0) {
+  return res.status(400).json({
+    message: "Please upload at least one screenshot before submitting the task."
+  });
+}
 
     const result = await taskModel.submitTask(
       taskId,
@@ -662,17 +485,38 @@ const deleteTask = async (req, res, next) => {
   try {
     const { taskId } = req.params;
 
+    // First check whether task exists
+    const existingTask = await taskModel.getTaskById(taskId);
+
+    if (!existingTask) {
+      return res.status(404).json({
+        success: false,
+        message: "Task not found"
+      });
+    }
+
+    // Only Pending tasks can be deleted
+    if (existingTask.status !== "Pending") {
+      return res.status(409).json({
+        success: false,
+        message: `Cannot delete this task. Current status: ${existingTask.status}`
+      });
+    }
+
     const isDeleted = await taskModel.deleteTask(taskId);
 
     if (!isDeleted) {
-      return res.status(404).json({
-        message: "Task not found or cannot be deleted after work has started"
+      return res.status(409).json({
+        success: false,
+        message: "Task could not be deleted. Please refresh and try again."
       });
     }
 
     return res.status(200).json({
+      success: true,
       message: "Task deleted successfully"
     });
+
   } catch (error) {
     next(error);
   }
@@ -685,6 +529,7 @@ module.exports = {
   getAllTasks,
   getTaskById,
   getEmployeeTasks,
+  getEmployeeTasksByAdmin,
   createTask,
   updateTask,
   startTask,

@@ -131,5 +131,11 @@ router.get(
   verifyEmployee,
   taskController.viewTaskAttachmentEmployee
 );
-
+// Get all tasks assigned to a specific employee (Admin)
+router.get(
+  "/employee/:employeeId",
+  verifyToken,
+  verifyAdmin,
+  taskController.getEmployeeTasksByAdmin
+);
 module.exports = router;
