@@ -21,6 +21,8 @@ const adminAttendanceRoutes = require("./routes/adminAttendanceRoutes");
 const leaveRoutes = require("./routes/leaveRoutes");
 const projectRoutes = require("./routes/projectRoutes");
 const taskRoutes = require("./routes/taskRoutes");
+const reportsRoutes = require("./routes/reportsRoutes");
+const leaveReportRoutes = require("./routes/leaveReportRoutes");
 
 
 
@@ -41,6 +43,8 @@ app.use("/api/admin/attendance", adminAttendanceRoutes);
 app.use("/api/leaves", leaveRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/reports", reportsRoutes);
+app.use("/api/reports/leaves", leaveReportRoutes);
 
 // Test route
 app.get("/", (req, res) => {

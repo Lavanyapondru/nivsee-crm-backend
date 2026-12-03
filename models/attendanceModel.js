@@ -89,27 +89,23 @@ const checkIn = async (attendance) => {
 
 const getAttendanceById = async (attendanceId) => {
 
-    // Get attendance and employee information
+    // 1. Get attendance and employee information
     const [rows] = await db.promise().execute(
         `SELECT
             a.id,
             a.employee_id AS employeeId,
             ed.employee_code AS employeeCode,
             e.name AS employeeName,
-           DATE_FORMAT(a.attendance_date, '%Y-%m-%d') AS date,
+            DATE_FORMAT(a.attendance_date, '%Y-%m-%d') AS date,
             a.check_in AS checkIn,
             a.check_out AS checkOut,
             a.status,
             a.report_submitted AS reportSubmitted
-
         FROM attendance a
-
         INNER JOIN employees e
             ON a.employee_id = e.id
-
         LEFT JOIN employee_details ed
             ON e.id = ed.employee_id
-
         WHERE a.id = ?`,
         [attendanceId]
     );
@@ -118,9 +114,10 @@ const getAttendanceById = async (attendanceId) => {
         return null;
     }
 
+    // 2. Get the database record
     const record = rows[0];
 
-    // Get all breaks for this attendance
+    // 3. Get all breaks
     const [breakRows] = await db.promise().execute(
         `SELECT
             break_start AS start,
@@ -131,7 +128,7 @@ const getAttendanceById = async (attendanceId) => {
         [attendanceId]
     );
 
-    // Get submitted work report
+    // 4. Get submitted work report
     const [reportRows] = await db.promise().execute(
         `SELECT
             classes_conducted AS classesConducted,
@@ -141,12 +138,12 @@ const getAttendanceById = async (attendanceId) => {
             pending_tasks AS pendingTasks,
             remarks,
             submitted_at AS submittedAt
-
          FROM attendance_reports
          WHERE attendance_id = ?`,
         [attendanceId]
     );
 
+    // 5. Convert timestamps
     const checkInTimestamp = toTimestamp(record.checkIn);
     const checkOutTimestamp = toTimestamp(record.checkOut);
 
@@ -156,14 +153,37 @@ const getAttendanceById = async (attendanceId) => {
             submittedAt: toTimestamp(reportRows[0].submittedAt)
         }
         : null;
+        // Automatically mark attendance as missed checkout
+// after 9 hours and 30 minutes from check-in.
+const MISSED_CHECKOUT_LIMIT = 9.5 * 60 * 60 * 1000;
 
-    // Return the same structure expected by React
+if (
+    !checkOutTimestamp &&
+    checkInTimestamp &&
+    Date.now() - checkInTimestamp >= MISSED_CHECKOUT_LIMIT &&
+    ["working", "on_break"].includes(record.status)
+) {
+    await db.promise().execute(
+        `UPDATE attendance
+         SET status = 'missed_checkout'
+         WHERE id = ?
+         AND check_out IS NULL
+         AND status IN ('working', 'on_break')`,
+        [attendanceId]
+    );
+
+    record.status = "missed_checkout";
+}
+
+    // 6. Return complete attendance record to React
     return {
         id: record.id,
         employeeId: record.employeeId,
         employeeCode: record.employeeCode || "",
         employeeName: record.employeeName,
         date: record.date,
+
+        status: record.status,
 
         checkIn: checkInTimestamp,
         checkInTime: formatTime(checkInTimestamp),
@@ -181,6 +201,7 @@ const getAttendanceById = async (attendanceId) => {
         reportSubmitted: Boolean(record.reportSubmitted)
     };
 };
+
 
 
 // ============================================

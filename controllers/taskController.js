@@ -379,7 +379,39 @@ const getTaskAttachments = async (req, res, next) => {
   }
 };
 
+// ==========================================
+// GET SCREENSHOTS FOR LOGGED-IN EMPLOYEE
+// ==========================================
+const getMyTaskAttachments = async (req, res, next) => {
+  try {
+    const { taskId } = req.params;
+    const employeeId = req.user.id;
 
+    // Confirm that this task belongs to the logged-in employee
+    const task = await taskModel.getTaskById(taskId);
+
+    if (!task) {
+      return res.status(404).json({
+        message: "Task not found",
+      });
+    }
+
+    if (String(task.employee_id) !== String(employeeId)) {
+      return res.status(403).json({
+        message: "You are not authorized to view these screenshots",
+      });
+    }
+
+    const attachments = await taskModel.getTaskAttachments(taskId);
+
+    return res.status(200).json({
+      message: "Task screenshots fetched successfully",
+      attachments,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 const sendTaskAttachment = async (req, res, next, isAdmin) => {
   try {
     const { attachmentId } = req.params;
@@ -538,6 +570,7 @@ module.exports = {
   verifyTaskAssignment,
   getTaskActivityLogs,
   getTaskAttachments,
+    getMyTaskAttachments, // ADD THIS
   deleteTask,
   viewTaskAttachmentAdmin,
   viewTaskAttachmentEmployee

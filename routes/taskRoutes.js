@@ -29,7 +29,13 @@ router.get(
   verifyEmployee,
   taskController.getEmployeeTasks
 );
-
+// Get screenshots for one of the logged-in employee's tasks
+router.get(
+  "/my/:taskId/attachments",
+  verifyToken,
+  verifyEmployee,
+  taskController.getMyTaskAttachments
+);
 // 2. Start or resume an assigned task
 router.post(
   "/:taskId/start",
