@@ -4,8 +4,7 @@ const multer = require("multer");
 // Central error handler for Express
 const errorHandler = (err, req, res, next) => {
 
-    console.error("Server Error:", err.message);
-
+console.error("Server Error:", err.stack || err);
     // Handle Multer file upload errors
     if (err instanceof multer.MulterError) {
 

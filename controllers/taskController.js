@@ -1,7 +1,7 @@
 const path = require("path");
 const fs = require("fs");
 const taskModel = require("../models/taskModel");
-
+const { sendNotification } = require("../services/notificationService");
 // ==========================================
 // 1. GET ALL TASKS (ADMIN)
 // ==========================================
@@ -90,6 +90,7 @@ const getEmployeeTasksByAdmin = async (req, res, next) => {
 // 4. CREATE / ASSIGN TASK (ADMIN)
 // ==========================================
 
+
 const createTask = async (req, res, next) => {
   try {
     const {
@@ -109,10 +110,7 @@ const createTask = async (req, res, next) => {
 
     const estimatedHours = Number(estimated_hours);
 
-    if (
-      !Number.isFinite(estimatedHours) ||
-      estimatedHours <= 0
-    ) {
+    if (!Number.isFinite(estimatedHours) || estimatedHours <= 0) {
       return res.status(400).json({
         message: "Please provide valid estimated task hours"
       });
@@ -120,6 +118,7 @@ const createTask = async (req, res, next) => {
 
     const assigned_by = req.user.id;
 
+    // 1. Create task in MySQL
     const task = await taskModel.createTask({
       project_id,
       employee_id,
@@ -130,10 +129,32 @@ const createTask = async (req, res, next) => {
       assigned_by
     });
 
+    // 2. Notify the assigned employee
+    if (task?.employeeCode) {
+      try {
+        await sendNotification(req.app.get("io"), {
+          employeeCode: task.employeeCode,
+          title: "New Task Assigned",
+          message: `A new task "${task.task_name}" has been assigned to you.`,
+          type: "task",
+          referenceId: task.id
+        });
+      } catch (notificationError) {
+        console.error(
+          "Task notification failed:",
+          notificationError.message
+        );
+      }
+    } else {
+      console.error("Employee code missing. Notification skipped.");
+    }
+
+    // 3. Send response
     return res.status(201).json({
       message: "Task assigned successfully",
       task
     });
+
   } catch (error) {
     next(error);
   }

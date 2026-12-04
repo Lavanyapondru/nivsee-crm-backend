@@ -99,9 +99,13 @@ e.department AS employeeDepartment,
 };
 
 
+
+
+
 // ==========================================
 // 3. CREATE / ASSIGN TASK (ADMIN)
 // ==========================================
+
 const createTask = async (taskData) => {
   const {
     project_id,
@@ -123,8 +127,8 @@ const createTask = async (taskData) => {
         estimated_hours,
         status,
         assigned_by
-     )
-     VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)`,
+    )
+    VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?)`,
     [
       project_id,
       employee_id,
@@ -136,8 +140,11 @@ const createTask = async (taskData) => {
     ]
   );
 
+  // Return the newly created task with employeeCode
   return getTaskById(result.insertId);
 };
+
+
 
 
 

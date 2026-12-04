@@ -1,5 +1,8 @@
 
 require("dotenv").config();
+const http = require("http");
+const { Server } = require("socket.io");
+const initializeNotificationSocket = require("./sockets/notificationSocket");
 
 const express = require("express");
 const cors = require("cors");
@@ -9,6 +12,20 @@ const app = express();
 // General middleware
 app.use(cors());
 app.use(express.json());
+
+const server = http.createServer(app);
+
+const io = new Server(server, {
+  cors: {
+    origin: process.env.CLIENT_URL || "*",
+    methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
+  },
+});
+
+initializeNotificationSocket(io);
+
+// Make Socket.IO available inside Express controllers.
+app.set("io", io);
 
 // Import error handling middleware
 const errorHandler = require("./middleware/errorMiddleware");
@@ -23,8 +40,8 @@ const projectRoutes = require("./routes/projectRoutes");
 const taskRoutes = require("./routes/taskRoutes");
 const reportsRoutes = require("./routes/reportsRoutes");
 const leaveReportRoutes = require("./routes/leaveReportRoutes");
-
-
+const notificationRoutes = require("./routes/notificationRoutes");
+const adminUpdateRoutes = require("./routes/adminUpdateRoutes");
 
 // Database connection
 require("./config/db");
@@ -45,6 +62,8 @@ app.use("/api/projects", projectRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/reports/leaves", leaveReportRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/admin/updates", adminUpdateRoutes);
 
 // Test route
 app.get("/", (req, res) => {
@@ -60,6 +79,7 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 const HOST = "0.0.0.0";
 
-app.listen(PORT, HOST, () => {
-    console.log(`Server running at http://${HOST}:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`Server running at http://${HOST}:${PORT}`);
+  console.log("Socket.IO notification server initialized");
 });

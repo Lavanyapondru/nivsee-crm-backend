@@ -170,15 +170,22 @@ const updateLeaveStatus = async (
     // 4. Commit both database operations
     await connection.commit();
 
-    // 5. Return updated leave record
-    const [updatedRows] = await connection.execute(
-      `SELECT *
-       FROM leaves
-       WHERE id = ?`,
-      [leaveId]
-    );
+ // 5. Return updated leave record with employee details
+const [updatedRows] = await connection.execute(
+  `SELECT
+      l.*,
+      e.name AS employee_name,
+      ed.employee_code AS employee_code
+   FROM leaves l
+   JOIN employees e
+      ON l.employee_id = e.id
+   LEFT JOIN employee_details ed
+      ON ed.employee_id = e.id
+   WHERE l.id = ?`,
+  [leaveId]
+);
 
-    return updatedRows[0];
+return updatedRows[0];
 
   } catch (error) {
 

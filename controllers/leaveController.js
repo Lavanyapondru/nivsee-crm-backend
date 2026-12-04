@@ -1,6 +1,8 @@
 
 const leaveModel = require("../models/leaveModel");
-
+const {
+  sendNotification,
+} = require("../services/notificationService");
 // ==========================================
 // LEAVE CONTROLLER
 // Handles HTTP requests for Leave Management
@@ -116,9 +118,42 @@ const getLeaveById = async (req, res) => {
 };
 
 
+const formatLeaveDate = (value) => {
+  if (!value) return "";
+
+  // Handle MySQL DATE string: YYYY-MM-DD
+  if (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value)
+  ) {
+    const [year, month, day] = value.split("-");
+
+    return `${day} ${new Date(
+      Number(year),
+      Number(month) - 1,
+      1
+    ).toLocaleString("en-IN", { month: "short" })} ${year}`;
+  }
+
+  // Handle JavaScript Date objects or other date strings
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+};
+
 // ==========================================
 // 5. ADMIN APPROVES OR REJECTS LEAVE
 // ==========================================
+
 
 const updateLeaveStatus = async (req, res) => {
   try {
@@ -134,7 +169,7 @@ const updateLeaveStatus = async (req, res) => {
       });
     }
 
-    // 2. Validate Admin remarks
+    // 2. Validate admin remarks
     if (
       remarks !== undefined &&
       remarks !== null &&
@@ -148,7 +183,7 @@ const updateLeaveStatus = async (req, res) => {
     // 3. Get Admin ID from verified JWT
     const adminId = req.user.id;
 
-    // 4. Call Model function
+    // 4. Update leave status in MySQL
     const updatedLeave = await leaveModel.updateLeaveStatus(
       leaveId,
       adminId,
@@ -156,23 +191,65 @@ const updateLeaveStatus = async (req, res) => {
       remarks
     );
 
-    // 5. Send successful response
+    // 5. Create employee notification
+    try {
+      if (!updatedLeave.employee_code) {
+        throw new Error(
+          "Employee code not found for this leave application."
+        );
+      }
+
+      const io = req.app.get("io");
+
+      const isApproved = status === "Approved";
+      const fromDate = formatLeaveDate(updatedLeave.from_date);
+const toDate = formatLeaveDate(updatedLeave.to_date);
+      await sendNotification(io, {
+        employeeCode: updatedLeave.employee_code,
+
+        title: isApproved
+          ? "Leave Approved"
+          : "Leave Rejected",
+        message: isApproved
+  ? `Your ${updatedLeave.leave_type} leave from ${fromDate} to ${toDate} has been approved.`
+  : `Your ${updatedLeave.leave_type} leave from ${fromDate} to ${toDate} has been rejected.`,
+
+        type: "leave",
+
+        referenceId: updatedLeave.id,
+      });
+
+      console.log(
+        `Leave ${status} notification sent to ${updatedLeave.employee_code}`
+      );
+
+    } catch (notificationError) {
+      // Leave status is already updated.
+      // Notification failure should not undo that update.
+      console.error(
+        "Leave Notification Error:",
+        notificationError.message
+      );
+    }
+
+    // 6. Send successful response
     return res.status(200).json({
       message: `Leave application ${status.toLowerCase()} successfully`,
       leave: updatedLeave,
     });
 
   } catch (error) {
-    console.error("Update Leave Status Error:", error.message);
+    console.error(
+      "Update Leave Status Error:",
+      error.message
+    );
 
-    // Handle missing leave
     if (error.message === "Leave application not found.") {
       return res.status(404).json({
         message: error.message,
       });
     }
 
-    // Handle already processed leave
     if (
       error.message ===
       "This leave application has already been processed."
@@ -187,6 +264,7 @@ const updateLeaveStatus = async (req, res) => {
     });
   }
 };
+
 
 
 // Export controller functions

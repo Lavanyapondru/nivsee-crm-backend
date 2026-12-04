@@ -128,16 +128,17 @@ const employeeLogin = async (req, res) => {
 
         // Generate employee JWT token
         const token = jwt.sign(
-            {
-                id: employee.id,
-                email: employee.email,
-                role: employee.role
-            },
-            process.env.JWT_SECRET,
-            {
-                expiresIn: "1d"
-            }
-        );
+    {
+        id: employee.id,
+        employeeCode: employee.employeeCode,
+        email: employee.email,
+        role: employee.role
+    },
+    process.env.JWT_SECRET,
+    {
+        expiresIn: "1d"
+    }
+);
 
         // Successful employee login response
         return res.status(200).json({
