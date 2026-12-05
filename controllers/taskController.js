@@ -2,6 +2,8 @@ const path = require("path");
 const fs = require("fs");
 const taskModel = require("../models/taskModel");
 const { sendNotification } = require("../services/notificationService");
+const { sendMail } = require("../mailService");
+
 // ==========================================
 // 1. GET ALL TASKS (ADMIN)
 // ==========================================
@@ -91,6 +93,7 @@ const getEmployeeTasksByAdmin = async (req, res, next) => {
 // ==========================================
 
 
+
 const createTask = async (req, res, next) => {
   try {
     const {
@@ -129,7 +132,7 @@ const createTask = async (req, res, next) => {
       assigned_by
     });
 
-    // 2. Notify the assigned employee
+    // 2. Send in-app notification
     if (task?.employeeCode) {
       try {
         await sendNotification(req.app.get("io"), {
@@ -149,7 +152,55 @@ const createTask = async (req, res, next) => {
       console.error("Employee code missing. Notification skipped.");
     }
 
-    // 3. Send response
+    // 3. Send email notification
+    if (task?.employeeEmail) {
+      try {
+        const emailSubject = `New Task Assigned - ${task.task_name}`;
+
+        const emailBody = `
+Hello ${task.employeeName || "Employee"},
+
+A new task has been assigned to you in NIVSEE CRM.
+
+TASK DETAILS
+------------------------------
+Task Name: ${task.task_name}
+Project: ${task.projectName || "N/A"}
+Assigned By: ${task.assignedByName || "Admin"}
+Deadline: ${task.deadline || "Not specified"}
+Estimated Hours: ${task.estimated_hours}
+Status: Pending
+
+Please log in to your NIVSEE CRM Employee Dashboard
+to view the task details and start working.
+
+Regards,
+NIVSEE CRM Team
+        `;
+
+        await sendMail(
+          task.employeeEmail,
+          emailSubject,
+          emailBody
+        );
+
+        console.log(
+          `Task assignment email sent to ${task.employeeEmail}`
+        );
+
+      } catch (emailError) {
+        console.error(
+          "Task assignment email failed:",
+          emailError.message
+        );
+      }
+    } else {
+      console.error(
+        "Employee email missing. Task email skipped."
+      );
+    }
+
+    // 4. Send response
     return res.status(201).json({
       message: "Task assigned successfully",
       task
@@ -159,6 +210,7 @@ const createTask = async (req, res, next) => {
     next(error);
   }
 };
+
 
 
 // ==========================================
@@ -531,6 +583,7 @@ const viewTaskAttachmentEmployee = (req, res, next) => {
 };
 
 
+
 // ==========================================
 // 11. DELETE TASK (ADMIN)
 // ==========================================
@@ -538,42 +591,37 @@ const deleteTask = async (req, res, next) => {
   try {
     const { taskId } = req.params;
 
-    // First check whether task exists
+    // 1. Check whether task exists
     const existingTask = await taskModel.getTaskById(taskId);
 
     if (!existingTask) {
       return res.status(404).json({
         success: false,
-        message: "Task not found"
+        message: "Task not found",
       });
     }
 
-    // Only Pending tasks can be deleted
-    if (existingTask.status !== "Pending") {
-      return res.status(409).json({
-        success: false,
-        message: `Cannot delete this task. Current status: ${existingTask.status}`
-      });
-    }
-
+    // 2. Allow admin to delete tasks regardless of status
     const isDeleted = await taskModel.deleteTask(taskId);
 
     if (!isDeleted) {
       return res.status(409).json({
         success: false,
-        message: "Task could not be deleted. Please refresh and try again."
+        message: "Task could not be deleted. Please refresh and try again.",
       });
     }
 
+    // 3. Send success response
     return res.status(200).json({
       success: true,
-      message: "Task deleted successfully"
+      message: "Task deleted successfully",
     });
 
   } catch (error) {
     next(error);
   }
 };
+
 
 // ==========================================
 // EXPORT CONTROLLER FUNCTIONS

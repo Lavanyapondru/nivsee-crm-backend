@@ -3,7 +3,7 @@ require("dotenv").config();
 const http = require("http");
 const { Server } = require("socket.io");
 const initializeNotificationSocket = require("./sockets/notificationSocket");
-
+const { sendMail } = require("./mailService");
 const express = require("express");
 const cors = require("cors");
 const path = require("path"); // Import Node.js path module
@@ -70,6 +70,42 @@ app.get("/", (req, res) => {
     res.json({
         message: "Nivsee CRM Backend Running Successfully!"
     });
+});
+
+
+app.post("/sendMail", async (req, res) => {
+  try {
+    const { userEmail, emailSubject, emailBody } = req.body;
+
+    // Validate request data
+    if (!userEmail || !emailSubject || !emailBody) {
+      return res.status(400).json({
+        success: false,
+        message: "Email, subject and body are required.",
+      });
+    }
+
+    // Send email
+    const result = await sendMail(
+      userEmail,
+      emailSubject,
+      emailBody
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Email sent successfully!",
+      messageId: result.messageId,
+    });
+
+  } catch (error) {
+    console.error("Mail API Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to send email.",
+    });
+  }
 });
 
 // Error handler must be registered AFTER all routes

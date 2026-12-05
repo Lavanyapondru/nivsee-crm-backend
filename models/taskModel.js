@@ -23,28 +23,31 @@ const recordTaskActivity = async (
 // ==========================================
 // HELPER: GET TASK DETAILS
 // ==========================================
+
 const getTaskById = async (taskId) => {
   const [rows] = await pool.execute(
     `SELECT
-        t.*,
-        p.project_name AS projectName,
-       e.name AS employeeName,
-       ed.employee_code AS employeeCode,
-       e.role AS employeeRole,
-       e.designation AS employeeDesignation,
-       e.department AS employeeDepartment,
-        a.name AS assignedByName
-     FROM tasks t
-     LEFT JOIN projects p ON t.project_id = p.id
-     LEFT JOIN employees e ON t.employee_id = e.id
-     LEFT JOIN employee_details ed ON e.id = ed.employee_id
-     LEFT JOIN admins a ON t.assigned_by = a.id
-     WHERE t.id = ?`,
+      t.*,
+      p.project_name AS projectName,
+      e.name AS employeeName,
+      e.email AS employeeEmail,
+      ed.employee_code AS employeeCode,
+      e.role AS employeeRole,
+      e.designation AS employeeDesignation,
+      e.department AS employeeDepartment,
+      a.name AS assignedByName
+    FROM tasks t
+    LEFT JOIN projects p ON t.project_id = p.id
+    LEFT JOIN employees e ON t.employee_id = e.id
+    LEFT JOIN employee_details ed ON e.id = ed.employee_id
+    LEFT JOIN admins a ON t.assigned_by = a.id
+    WHERE t.id = ?`,
     [taskId]
   );
 
   return rows[0] || null;
 };
+
 
 // ==========================================
 // 1. GET ALL TASKS (ADMIN)
@@ -142,6 +145,7 @@ const createTask = async (taskData) => {
 
   // Return the newly created task with employeeCode
   return getTaskById(result.insertId);
+  
 };
 
 
@@ -621,19 +625,21 @@ const updateTaskStatus = async () => {
   );
 };
 
+
+
 // ==========================================
 // 14. DELETE TASK (ADMIN)
 // ==========================================
 const deleteTask = async (taskId) => {
   const [result] = await pool.execute(
     `DELETE FROM tasks
-     WHERE id = ?
-       AND status = 'Pending'`,
+     WHERE id = ?`,
     [taskId]
   );
 
   return result.affectedRows > 0;
 };
+
 
 // ==========================================
 // EXPORT MODEL FUNCTIONS
