@@ -12,6 +12,7 @@ const app = express();
 // General middleware
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 const server = http.createServer(app);
 
@@ -42,7 +43,7 @@ const reportsRoutes = require("./routes/reportsRoutes");
 const leaveReportRoutes = require("./routes/leaveReportRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const adminUpdateRoutes = require("./routes/adminUpdateRoutes");
-
+const workUpdateRoutes = require("./routes/workUpdateRoutes");
 // Database connection
 require("./config/db");
 
@@ -50,6 +51,11 @@ require("./config/db");
 app.use(
   "/uploads/employees",
   express.static(path.join(__dirname, "uploads", "employees"))
+);
+// Serve Work Updates screenshots
+app.use(
+  "/uploads/work-updates",
+  express.static(path.join(__dirname, "uploads", "work-updates"))
 );
 
 // Register API routes
@@ -64,6 +70,7 @@ app.use("/api/reports", reportsRoutes);
 app.use("/api/reports/leaves", leaveReportRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin/updates", adminUpdateRoutes);
+app.use("/api/work-updates", workUpdateRoutes);
 
 // Test route
 app.get("/", (req, res) => {
