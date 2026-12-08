@@ -1,5 +1,14 @@
 
 require("dotenv").config();
+const identityKey = Buffer.from(
+    process.env.IDENTITY_ENCRYPTION_KEY || "",
+    "hex"
+);
+
+console.log(
+    "Identity Encryption Key Valid:",
+    identityKey.length === 32
+);
 const http = require("http");
 const { Server } = require("socket.io");
 const initializeNotificationSocket = require("./sockets/notificationSocket");

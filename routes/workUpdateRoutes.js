@@ -33,12 +33,12 @@ router.post(
     next();
   },
 
-  uploadWorkUpdate.fields(
-    Array.from({ length: 9 }, (_, index) => ({
-      name: `screenshot_${index}`,
-      maxCount: 1
-    }))
-  ),
+uploadWorkUpdate.fields(
+  Array.from({ length: 10 }, (_, index) => ({
+    name: `screenshot_${index}`,
+    maxCount: 1
+  }))
+),
 
   (req, res, next) => {
     console.log("After Multer:", req.body);

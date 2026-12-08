@@ -109,22 +109,54 @@ const getMyAttendance = async (req, res, next) => {
 
 const employeeCheckOut = async (req, res, next) => {
     try {
-
         const employeeId = req.user.id;
         const { attendanceId } = req.params;
+        const { earlyCheckoutReason = "" } = req.body || {};
 
-        // Verify ownership before updating
-        await getOwnedAttendance(attendanceId, employeeId);
+        // Verify that this attendance record belongs to the employee.
+        const existingAttendance = await getOwnedAttendance(
+            attendanceId,
+            employeeId
+        );
+
+        if (existingAttendance.checkOut) {
+            return res.status(400).json({
+                message: "You have already checked out."
+            });
+        }
 
         const checkOut = Date.now();
+        const SHIFT_MS = 9 * 60 * 60 * 1000;
+
+        // Elapsed time includes breaks, matching the 9-hour attendance window.
+        const elapsedTime = checkOut - Number(existingAttendance.checkIn);
+        const isEarlyCheckout = elapsedTime < SHIFT_MS;
+
+        const reason = String(earlyCheckoutReason || "").trim();
+
+        if (isEarlyCheckout && !reason) {
+            return res.status(400).json({
+                message: "A reason is required for early checkout."
+            });
+        }
+
+        const checkoutType = isEarlyCheckout
+            ? "early_checkout"
+            : "normal";
 
         const attendance = await attendanceModel.checkOut(
             attendanceId,
-            checkOut
+            checkOut,
+            {
+                checkoutType,
+                earlyCheckoutReason: isEarlyCheckout ? reason : null
+            }
         );
 
         return res.status(200).json({
-            message: "Employee checked out successfully.",
+            message: isEarlyCheckout
+                ? "Early checkout completed successfully."
+                : "Employee checked out successfully.",
             attendance
         });
 

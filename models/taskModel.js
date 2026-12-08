@@ -27,21 +27,21 @@ const recordTaskActivity = async (
 const getTaskById = async (taskId) => {
   const [rows] = await pool.execute(
     `SELECT
-      t.*,
-      p.project_name AS projectName,
-      e.name AS employeeName,
-      e.email AS employeeEmail,
-      ed.employee_code AS employeeCode,
-      e.role AS employeeRole,
-      e.designation AS employeeDesignation,
-      e.department AS employeeDepartment,
-      a.name AS assignedByName
-    FROM tasks t
-    LEFT JOIN projects p ON t.project_id = p.id
-    LEFT JOIN employees e ON t.employee_id = e.id
-    LEFT JOIN employee_details ed ON e.id = ed.employee_id
-    LEFT JOIN admins a ON t.assigned_by = a.id
-    WHERE t.id = ?`,
+        t.*,
+        p.project_name AS projectName,
+        e.name AS employeeName,
+        e.email AS employeeEmail,
+        ed.employee_code AS employeeCode,
+        e.role AS employeeRole,
+        e.designation AS employeeDesignation,
+        e.department AS employeeDepartment,
+        a.name AS assignedByName
+     FROM tasks t
+     LEFT JOIN projects p ON t.project_id = p.id
+     LEFT JOIN employees e ON t.employee_id = e.id
+     LEFT JOIN employee_details ed ON e.id = ed.employee_id
+     LEFT JOIN admins a ON t.assigned_by = a.id
+     WHERE t.id = ?`,
     [taskId]
   );
 

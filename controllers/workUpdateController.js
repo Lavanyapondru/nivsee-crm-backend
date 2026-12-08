@@ -3,14 +3,22 @@ const workUpdateModel = require("../models/workUpdateModel");
 const fs = require("fs");
 
 // Fixed 9-hour reporting schedule: 10 AM to 7 PM
-const HOURLY_SLOTS = Array.from({ length: 9 }, (_, index) => {
-  const startHour = 10 + index;
+const HOURLY_SLOTS = [
+  ...Array.from({ length: 9 }, (_, index) => {
+    const startHour = 10 + index;
 
-  return {
-    startTime: `${String(startHour).padStart(2, "0")}:00:00`,
-    endTime: `${String(startHour + 1).padStart(2, "0")}:00:00`
-  };
-});
+    return {
+      startTime: `${String(startHour).padStart(2, "0")}:00:00`,
+      endTime: `${String(startHour + 1).padStart(2, "0")}:00:00`,
+      optional: false,
+    };
+  }),
+  {
+    startTime: "19:00:00",
+    endTime: "20:00:00",
+    optional: true,
+  },
+];
 
 // ==========================================
 // HELPER: REMOVE UPLOADED FILES ON FAILURE
@@ -32,56 +40,57 @@ const removeUploadedFiles = (files) => {
 // 1. CREATE EMPLOYEE WORK UPDATE
 // ==========================================
 
-    const createEmployeeWorkUpdate = async (req, res, next) => {
-  console.log("BODY:", req.body);
-  console.log("FILES:", req.files);
+
+const createEmployeeWorkUpdate = async (req, res, next) => {
   try {
     const employeeId = req.user.id;
+    const { reportDate } = req.body;
 
-    const { reportDate, entries: entriesJson } = req.body;
-
-    // Validate date
     if (
       !reportDate ||
       !/^\d{4}-\d{2}-\d{2}$/.test(reportDate) ||
       Number.isNaN(Date.parse(`${reportDate}T00:00:00`))
     ) {
       removeUploadedFiles(req.files);
-
       return res.status(400).json({
         success: false,
-        message: "A valid report date is required."
+        message: "A valid report date is required.",
       });
     }
 
-    // Parse hourly entries
+    // Multer may return repeated fields as an array.
+    const rawEntries = req.body.entries;
+    const entriesJson = Array.isArray(rawEntries)
+      ? rawEntries[0]
+      : rawEntries;
+
     let entries;
 
     try {
       entries = JSON.parse(entriesJson);
     } catch {
       removeUploadedFiles(req.files);
-
       return res.status(400).json({
         success: false,
-        message: "Invalid hourly work entries."
+        message: "Invalid hourly work entries.",
       });
     }
 
-    // Require exactly nine entries
-    if (!Array.isArray(entries) || entries.length !== 9) {
+    // Accept 9 required entries or 9 required + 1 optional.
+    if (
+      !Array.isArray(entries) ||
+      (entries.length !== 9 && entries.length !== 10)
+    ) {
       removeUploadedFiles(req.files);
-
       return res.status(400).json({
         success: false,
-        message: "Exactly nine hourly entries are required."
+        message: "Nine required hourly entries are needed. The tenth entry is optional.",
       });
     }
 
-    // Validate every hourly description and fixed time slot
     const validatedEntries = [];
 
-    for (let index = 0; index < HOURLY_SLOTS.length; index++) {
+    for (let index = 0; index < entries.length; index++) {
       const entry = entries[index];
       const slot = HOURLY_SLOTS[index];
 
@@ -91,14 +100,12 @@ const removeUploadedFiles = (files) => {
         !entry.description.trim()
       ) {
         removeUploadedFiles(req.files);
-
         return res.status(400).json({
           success: false,
-          message: `Description is required for hour ${index + 1}.`
+          message: `Description is required for ${slot.startTime.slice(0, 5)}.`,
         });
       }
 
-      // The server controls the reporting time slots
       const screenshotFile =
         req.files?.[`screenshot_${index}`]?.[0];
 
@@ -108,11 +115,10 @@ const removeUploadedFiles = (files) => {
         description: entry.description.trim(),
         screenshot: screenshotFile
           ? `/uploads/work-updates/${screenshotFile.filename}`
-          : null
+          : null,
       });
     }
 
-    // Save report and all nine entries
     const report = await workUpdateModel.createWorkUpdate(
       employeeId,
       reportDate,
@@ -122,22 +128,22 @@ const removeUploadedFiles = (files) => {
     return res.status(201).json({
       success: true,
       message: "Daily work updates submitted successfully.",
-      data: report
+      data: report,
     });
-
   } catch (error) {
     removeUploadedFiles(req.files);
 
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({
         success: false,
-        message: "You have already submitted work updates for this date."
+        message: "You have already submitted work updates for this date.",
       });
     }
 
     next(error);
   }
 };
+
 
 
 

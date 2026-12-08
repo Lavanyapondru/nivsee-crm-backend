@@ -8,7 +8,8 @@ const {
     getAdminDashboard,
     employeeLogin,
     getEmployeeDashboard,
-    getEmployeeProfile
+    getEmployeeProfile,
+    changeEmployeePassword
 } = require("../controllers/authController");
 
 // Authentication middleware
@@ -55,5 +56,11 @@ router.get(
     verifyToken,
     verifyEmployee,
     getEmployeeProfile
+);
+router.put(
+    "/employee/change-password",
+    verifyToken,
+    verifyEmployee,
+    changeEmployeePassword
 );
 module.exports = router;

@@ -99,6 +99,8 @@ const getAttendanceById = async (attendanceId) => {
             DATE_FORMAT(a.attendance_date, '%Y-%m-%d') AS date,
             a.check_in AS checkIn,
             a.check_out AS checkOut,
+            a.checkout_type AS checkoutType,
+            a.early_checkout_reason AS earlyCheckoutReason,
             a.status,
             a.report_submitted AS reportSubmitted
         FROM attendance a
@@ -191,6 +193,10 @@ if (
         checkOut: checkOutTimestamp,
         checkOutTime: formatTime(checkOutTimestamp),
 
+        // NEW: Early checkout details
+    checkoutType: record.checkoutType || "normal",
+    earlyCheckoutReason: record.earlyCheckoutReason || null,
+
         breaks: breakRows.map((item) => ({
             start: toTimestamp(item.start),
             end: toTimestamp(item.end)
@@ -231,14 +237,20 @@ const getAttendanceByEmployee = async (employeeId) => {
 // 4. CHECK OUT
 // ============================================
 
-const checkOut = async (attendanceId, checkOut) => {
-
+const checkOut = async (
+    attendanceId,
+    checkOut,
+    {
+        checkoutType = "normal",
+        earlyCheckoutReason = null
+    } = {}
+) => {
     const connection = await db.promise().getConnection();
 
     try {
         await connection.beginTransaction();
 
-        // Close any unfinished break
+        // Close any unfinished break, preserving existing behavior.
         await connection.execute(
             `UPDATE attendance_breaks
              SET break_end = ?
@@ -247,14 +259,21 @@ const checkOut = async (attendanceId, checkOut) => {
             [checkOut, attendanceId]
         );
 
-        // Save employee checkout
+        // Save checkout time and early-checkout details.
         const [result] = await connection.execute(
             `UPDATE attendance
              SET check_out = ?,
+                 checkout_type = ?,
+                 early_checkout_reason = ?,
                  status = 'checked_out'
              WHERE id = ?
              AND check_out IS NULL`,
-            [checkOut, attendanceId]
+            [
+                checkOut,
+                checkoutType,
+                earlyCheckoutReason,
+                attendanceId
+            ]
         );
 
         if (result.affectedRows === 0) {
@@ -275,8 +294,6 @@ const checkOut = async (attendanceId, checkOut) => {
         connection.release();
     }
 };
-
-
 // ============================================
 // 5. START BREAK
 // ============================================

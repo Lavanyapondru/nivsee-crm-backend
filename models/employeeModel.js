@@ -93,11 +93,15 @@ const findEmployeeForLogin = async (identifier) => {
 };
 
 
+
 // Add a new employee
 const createEmployee = async (employee, details) => {
-    const connection = db.promise();
+
+    // Get an individual MySQL connection
+    const connection = await db.promise().getConnection();
 
     try {
+
         // Start database transaction
         await connection.beginTransaction();
 
@@ -159,7 +163,7 @@ const createEmployee = async (employee, details) => {
             ]
         );
 
-        // Save both inserts
+        // Commit both inserts
         await connection.commit();
 
         return {
@@ -169,11 +173,19 @@ const createEmployee = async (employee, details) => {
         };
 
     } catch (error) {
-        // Undo both inserts if anything fails
+
+        // Roll back both inserts if anything fails
         await connection.rollback();
+
         throw error;
+
+    } finally {
+
+        // Release connection back to the MySQL pool
+        connection.release();
     }
 };
+
 
 
 
@@ -302,6 +314,32 @@ const updateEmployeeStatus = async (employeeId, status) => {
     };
 };
 
+// Get employee authentication details by ID
+const getEmployeeAuthById = async (employeeId) => {
+    const [rows] = await db.promise().execute(
+        `SELECT id, name, email, password_hash AS passwordHash
+         FROM employees
+         WHERE id = ?
+         LIMIT 1`,
+        [employeeId]
+    );
+
+    return rows[0] || null;
+};
+
+
+// Update employee password
+const updateEmployeePassword = async (employeeId, passwordHash) => {
+    const [result] = await db.promise().execute(
+        `UPDATE employees
+         SET password_hash = ?
+         WHERE id = ?`,
+        [passwordHash, employeeId]
+    );
+
+    return result.affectedRows > 0;
+};
+
 
 // Export model functions
 module.exports = {
@@ -310,5 +348,9 @@ module.exports = {
     findEmployeeForLogin,
     createEmployee,
     updateEmployee,
-    updateEmployeeStatus
+    updateEmployeeStatus,
+
+    // Change Password
+    getEmployeeAuthById,
+    updateEmployeePassword
 };

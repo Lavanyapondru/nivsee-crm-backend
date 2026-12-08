@@ -1,36 +1,55 @@
 
 const nodemailer = require("nodemailer");
+require("dotenv").config();
 
-// Create email transporter
+// Create Nodemailer transporter
 const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.AUTH_EMAIL,
-    pass: process.env.AUTH_PASS,
-  },
+    service: "gmail",
+    auth: {
+        user: process.env.AUTH_EMAIL,
+        pass: process.env.AUTH_PASS
+    }
 });
 
-// Send email function
-const sendMail = async (userEmail, emailSubject, emailBody) => {
-  try {
-    const mailOptions = {
-      from: process.env.AUTH_EMAIL,
-      to: userEmail,
-      subject: emailSubject,
-      text: emailBody,
-    };
+// Verify SMTP connection
+transporter.verify((error, success) => {
+    if (error) {
+        console.error("SMTP Connection Error:", error.message);
+    } else {
+        console.log("SMTP Server is ready:", success);
+    }
+});
 
-    // Wait until email sending completes
-    const info = await transporter.sendMail(mailOptions);
+// Reusable email sending function
+const sendMail = async (
+    userEmail,
+    emailSubject,
+    emailBody,
+    emailHtml = null
+) => {
+    try {
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: userEmail,
+            subject: emailSubject,
+            text: emailBody
+        };
 
-    console.log("Email sent successfully:", info.messageId);
+        if (emailHtml) {
+            mailOptions.html = emailHtml;
+        }
 
-    return info;
-  } catch (error) {
-    console.error("Email sending failed:", error.message);
-    throw error;
-  }
+        const info = await transporter.sendMail(mailOptions);
+
+        console.log("Email sent successfully:", info.messageId);
+
+        return info;
+
+    } catch (error) {
+        console.error("Email sending failed:", error);
+
+        throw error;
+    }
 };
 
-// Export function
 module.exports = { sendMail };

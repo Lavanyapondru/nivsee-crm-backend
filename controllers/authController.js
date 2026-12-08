@@ -1,11 +1,22 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
+
+
+const { sendMail } = require("../mailService");
+
+const {
+    passwordUpdatedTemplate
+} = require("../templates/emailTemplates");
+
 const { findAdminByEmail } = require("../models/adminModel");
 const {
     findEmployeeForLogin,
-    getEmployeeById
+    getEmployeeById,
+    getEmployeeAuthById,
+    updateEmployeePassword
 } = require("../models/employeeModel");
+
 const adminLogin = async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -208,10 +219,153 @@ const getEmployeeProfile = async (req, res, next) => {
     }
 };
 
+
+
+
+
+const changeEmployeePassword = async (req, res) => {
+    try {
+        const employeeId = req.user.id;
+
+        const {
+            currentPassword,
+            newPassword,
+            confirmPassword
+        } = req.body;
+
+        // 1. Validate required fields
+        if (!currentPassword || !newPassword || !confirmPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "All password fields are required."
+            });
+        }
+
+        // 2. Validate new password length
+        if (newPassword.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "New password must contain at least 8 characters."
+            });
+        }
+
+        // 3. Confirm new password
+        if (newPassword !== confirmPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "New password and confirm password do not match."
+            });
+        }
+
+        // 4. Prevent reusing current password
+        if (currentPassword === newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "New password must be different from current password."
+            });
+        }
+
+        // 5. Get employee authentication details
+        const employee = await getEmployeeAuthById(employeeId);
+
+        if (!employee) {
+            return res.status(404).json({
+                success: false,
+                message: "Employee account not found."
+            });
+        }
+
+        // 6. Verify current password
+        const isMatch = await bcrypt.compare(
+            currentPassword,
+            employee.passwordHash
+        );
+
+        if (!isMatch) {
+            return res.status(401).json({
+                success: false,
+                message: "Current password is incorrect."
+            });
+        }
+
+        // 7. Hash new password
+        const passwordHash = await bcrypt.hash(newPassword, 12);
+
+        // 8. Update password in MySQL
+        const updated = await updateEmployeePassword(
+            employeeId,
+            passwordHash
+        );
+
+        if (!updated) {
+            return res.status(500).json({
+                success: false,
+                message: "Unable to update password."
+            });
+        }
+
+        // 9. Prepare update timestamp
+        const changedAt = new Date().toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            dateStyle: "medium",
+            timeStyle: "short"
+        });
+
+        // 10. Generate confirmation email
+        const emailHtml = passwordUpdatedTemplate({
+            employeeName: employee.name,
+            changedAt
+        });
+
+        const emailText =
+            `Hello ${employee.name}, your NIVSEE CRM account password ` +
+            `was updated successfully on ${changedAt}. ` +
+            `If you did not make this change, contact your system administrator.`;
+
+        // 11. Send confirmation email
+        let emailSent = true;
+
+        try {
+            await sendMail(
+                employee.email,
+                "NIVSEE CRM - Password Updated Successfully",
+                emailText,
+                emailHtml
+            );
+        } catch (emailError) {
+            emailSent = false;
+
+            console.error(
+                "Password updated, but confirmation email failed:",
+                emailError.message
+            );
+        }
+
+        // 12. Return success response
+        return res.status(200).json({
+            success: true,
+            passwordUpdated: true,
+            emailSent,
+            message: emailSent
+                ? "Password updated successfully. Confirmation email sent."
+                : "Password updated successfully, but the confirmation email could not be sent."
+        });
+
+    } catch (error) {
+        console.error("Change Employee Password Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to change password. Please try again."
+        });
+    }
+};
+
 module.exports = {
     adminLogin,
     getAdminDashboard,
     employeeLogin,
     getEmployeeDashboard,
-    getEmployeeProfile
+    getEmployeeProfile,
+    changeEmployeePassword
 };
