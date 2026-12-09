@@ -1,4 +1,3 @@
-
 const db = require("../config/db");
 
 // Get all employees
@@ -15,11 +14,12 @@ const getAllEmployees = async () => {
             e.status,
             ed.employee_code AS employeeCode,
             ed.date_of_birth AS dateOfBirth,
+            ed.gender AS gender,
             ed.blood_group AS bloodGroup,
             ed.emergency_contact AS emergencyContact,
             ed.address AS address,
-            ed.joining_date AS joiningDate,
-            ed.photo_path AS photoPath
+DATE_FORMAT(ed.joining_date, '%Y-%m-%d') AS joiningDate,            
+ed.photo_path AS photoPath
         FROM employees e
         LEFT JOIN employee_details ed
             ON e.id = ed.employee_id
@@ -44,14 +44,14 @@ const getEmployeeById = async (employeeId) => {
 
             ed.employee_code AS employeeCode,
             ed.date_of_birth AS dateOfBirth,
+            ed.gender AS gender,
             ed.blood_group AS bloodGroup,
             ed.emergency_contact AS emergencyContact,
 
             -- Employee address, joining date and photo
             ed.address AS address,
-            ed.joining_date AS joiningDate,
-            ed.photo_path AS photoPath,
-
+DATE_FORMAT(ed.joining_date, '%Y-%m-%d') AS joiningDate,            
+ed.photo_path AS photoPath,
             ed.pan_number AS panNumber,
             ed.aadhaar_number AS aadhaarNumber
 
@@ -113,18 +113,20 @@ const createEmployee = async (employee, details) => {
                 name,
                 email,
                 phone,
+                gender,
                 password_hash,
                 role,
                 department,
                 designation,
                 status
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?,?, ?)`,
             [
                 employee.id,
                 employee.name,
                 employee.email,
                 employee.phone,
+                details.gender,
                 employee.passwordHash,
                 "employee",
                 employee.department,
@@ -134,34 +136,36 @@ const createEmployee = async (employee, details) => {
         );
 
         // Insert additional employee details
-        await connection.execute(
-            `INSERT INTO employee_details
-            (
-                employee_id,
-                employee_code,
-                date_of_birth,
-                blood_group,
-                emergency_contact,
-                address,
-                joining_date,
-                pan_number,
-                aadhaar_number,
-                photo_path
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-                employee.id,
-                details.employeeCode,
-                details.dateOfBirth,
-                details.bloodGroup,
-                details.emergencyContact,
-                details.address || null,
-                details.joiningDate || null,
-                details.panNumber,
-                details.aadhaarNumber,
-                details.photoPath
-            ]
-        );
+     await connection.execute(
+    `INSERT INTO employee_details
+    (
+        employee_id,
+        employee_code,
+        date_of_birth,
+        gender,
+        blood_group,
+        emergency_contact,
+        address,
+        joining_date,
+        pan_number,
+        aadhaar_number,
+        photo_path
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+        employee.id,
+        details.employeeCode,
+        details.dateOfBirth,
+        details.gender || null,
+        details.bloodGroup,
+        details.emergencyContact,
+        details.address || null,
+        details.joiningDate || null,
+        details.panNumber,
+        details.aadhaarNumber,
+        details.photoPath
+    ]
+);
 
         // Commit both inserts
         await connection.commit();
@@ -230,32 +234,34 @@ const updateEmployee = async (employeeId, employee, details) => {
         }
 
         // Update employee_details table
-        const [detailsResult] = await connection.execute(
-            `UPDATE employee_details
-             SET
-                employee_code = ?,
-                date_of_birth = ?,
-                blood_group = ?,
-                emergency_contact = ?,
-                address = ?,
-                joining_date = ?,
-                pan_number = ?,
-                aadhaar_number = ?,
-                photo_path = COALESCE(?, photo_path)
-             WHERE employee_id = ?`,
-            [
-                details.employeeCode,
-                details.dateOfBirth,
-                details.bloodGroup,
-                details.emergencyContact,
-                details.address || null,
-                details.joiningDate || null,
-                details.panNumber,
-                details.aadhaarNumber,
-                details.photoPath || null,
-                employeeId
-            ]
-        );
+      const [detailsResult] = await connection.execute(
+    `UPDATE employee_details
+     SET
+        employee_code = ?,
+        date_of_birth = ?,
+        gender = ?,
+        blood_group = ?,
+        emergency_contact = ?,
+        address = ?,
+        joining_date = ?,
+        pan_number = ?,
+        aadhaar_number = ?,
+        photo_path = COALESCE(?, photo_path)
+     WHERE employee_id = ?`,
+    [
+        details.employeeCode,
+        details.dateOfBirth,
+        details.gender || null,
+        details.bloodGroup,
+        details.emergencyContact,
+        details.address || null,
+        details.joiningDate || null,
+        details.panNumber,
+        details.aadhaarNumber,
+        details.photoPath || null,
+        employeeId
+    ]
+);
 
         // Verify employee details exist
         if (detailsResult.affectedRows === 0) {

@@ -29,7 +29,7 @@ const sendMail = async (
 ) => {
     try {
         const mailOptions = {
-            from: process.env.EMAIL_USER,
+            from: process.env.AUTH_EMAIL,
             to: userEmail,
             subject: emailSubject,
             text: emailBody

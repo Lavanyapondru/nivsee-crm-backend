@@ -1,4 +1,4 @@
-
+const { Parser } = require("json2csv");
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 
@@ -9,6 +9,12 @@ const {
     updateEmployee,
     updateEmployeeStatus
 } = require("../models/employeeModel");
+const { sendMail } = require("../mailService");
+
+const {
+    employeeWelcomeTemplate
+} = require("../templates/emailTemplates");
+
 // Encrypt sensitive identity information
 const encryptIdentity = (value) => {
     const key = Buffer.from(
@@ -106,6 +112,92 @@ const fetchAllEmployees = async (req, res) => {
 };
 
 
+// ============================================
+// EXPORT ALL EMPLOYEES AS CSV
+// ============================================
+
+const exportEmployeesCSV = async (req, res) => {
+    try {
+        // Step 1: Fetch all employee records from MySQL
+        const employees = await getAllEmployees();
+
+        // Step 2: Define CSV columns
+        const fields = [
+            {
+                label: "Employee Code",
+                value: "employeeCode"
+            },
+            {
+                label: "Employee Name",
+                value: "name"
+            },
+            {
+                label: "Email",
+                value: "email"
+            },
+            {
+                label: "Phone",
+                value: "phone"
+            },
+            {
+                label: "Gender",
+                value: "gender"
+            },
+              {
+                label: "Blood Group",
+                value: "bloodGroup"
+            },
+            {
+                label: "Department",
+                value: "department"
+            },
+            {
+                label: "Designation",
+                value: "designation"
+            },
+            {
+                label: "Joining Date",
+                value: "joiningDate"
+            },
+              {
+                label: "Address",
+                value: "address"
+            },
+            {
+                label: "Status",
+                value: "status"
+            }
+        ];
+
+        // Step 3: Convert employee records into CSV
+        const parser = new Parser({ fields });
+        const csv = parser.parse(employees);
+
+        // Step 4: Set download response headers
+        res.setHeader(
+            "Content-Type",
+            "text/csv; charset=utf-8"
+        );
+
+        res.setHeader(
+            "Content-Disposition",
+            "attachment; filename=NIVSEE_Employee_Records.csv"
+        );
+
+        // Step 5: Send CSV file to browser
+        return res.send("\uFEFF" + csv);
+
+    } catch (error) {
+        console.error("Employee CSV Export Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to export employee records"
+        });
+    }
+};
+
+
 // Get one employee with decrypted identity details (Admin only)
 const fetchEmployeeById = async (req, res) => {
     try {
@@ -123,26 +215,14 @@ const fetchEmployeeById = async (req, res) => {
             });
         }
 
-        // Decrypt PAN only when encrypted data exists
-        const panNumber = employee.panNumber
-            ? decryptIdentity(employee.panNumber)
-            : "";
-
-        // Decrypt Aadhaar only when encrypted data exists
-        const aadhaarNumber = employee.aadhaarNumber
-            ? decryptIdentity(employee.aadhaarNumber)
-            : "";
+       
 
         // Return complete employee details
-        return res.status(200).json({
-            success: true,
-            message: "Employee details fetched successfully",
-            employee: {
-                ...employee,
-                panNumber,
-                aadhaarNumber
-            }
-        });
+     return res.status(200).json({
+    success: true,
+    message: "Employee details fetched successfully",
+    employee
+});
 
     } catch (error) {
         // Log the actual error in backend terminal
@@ -160,10 +240,11 @@ const fetchEmployeeById = async (req, res) => {
 // Add a new employee
 const addEmployee = async (req, res) => {
     try {
-       const {
+  const {
     name,
     email,
     phone,
+    gender,
     department,
     designation,
     password,
@@ -182,6 +263,7 @@ const addEmployee = async (req, res) => {
             !name?.trim() ||
             !email?.trim() ||
             !phone?.trim() ||
+            !gender?.trim() ||
             !department?.trim() ||
             !designation?.trim() ||
             !password ||
@@ -244,29 +326,59 @@ const addEmployee = async (req, res) => {
         };
 
        // Prepare additional employee details
+
 const details = {
     employeeCode: employeeId.trim().toUpperCase(),
     dateOfBirth,
+
+    // Save employee gender
+    gender: gender?.trim() || null,
+
     bloodGroup,
     emergencyContact: emergencyContact.trim(),
 
-    // New fields
     address: address?.trim() || null,
     joiningDate: joiningDate || null,
+   panNumber: pan,
+aadhaarNumber: aadhaar,
 
-    // Encrypt sensitive identity information
-    panNumber: encryptIdentity(pan),
-    aadhaarNumber: encryptIdentity(aadhaar),
-
-    // Save employee photo path
     photoPath: `/uploads/employees/${req.file.filename}`
 };
+
 
         // Save employee and additional details
         const newEmployee = await createEmployee(
             employee,
             details
         );
+        // Send Employee Welcome Email
+try {
+    const emailHtml = employeeWelcomeTemplate({
+        employeeName: employee.name,
+        employeeEmail: employee.email,
+        employeeId: details.employeeCode,
+        department: employee.department,
+        designation: employee.designation
+    });
+
+    await sendMail(
+        employee.email,
+        "Welcome to NIVSEE Technology!",
+        `Hello ${employee.name}, your NIVSEE employee account has been successfully created.`,
+        emailHtml
+    );
+
+    console.log(
+        `Welcome email sent successfully to ${employee.email}`
+    );
+
+} catch (emailError) {
+    // Email failure should not undo employee creation
+    console.error(
+        "Employee Welcome Email Error:",
+        emailError.message
+    );
+}
 
         return res.status(201).json({
             success: true,
@@ -298,6 +410,8 @@ const {
     name,
     email,
     phone,
+    
+gender,
     department,
     designation,
     employeeId,
@@ -315,6 +429,7 @@ const {
             !name?.trim() ||
             !email?.trim() ||
             !phone?.trim() ||
+            
             !department?.trim() ||
             !designation?.trim() ||
             !employeeId?.trim() ||
@@ -338,37 +453,37 @@ const {
             });
         }
 
-        // Start with the existing encrypted identity values
-        let encryptedPan = existingEmployee.panNumber;
-        let encryptedAadhaar = existingEmployee.aadhaarNumber;
+     // Preserve existing PAN and Aadhaar values
+let updatedPan = existingEmployee.panNumber;
+let updatedAadhaar = existingEmployee.aadhaarNumber;
 
-        // Update PAN only when a new value is provided
-        if (panNumber?.trim()) {
-            const pan = panNumber.trim().toUpperCase();
+// Update PAN only when a new value is provided
+if (panNumber?.trim()) {
+    const pan = panNumber.trim().toUpperCase();
 
-            if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid PAN number format"
-                });
-            }
+    if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid PAN number format"
+        });
+    }
 
-            encryptedPan = encryptIdentity(pan);
-        }
+   updatedPan = pan;
+}
 
-        // Update Aadhaar only when a new value is provided
-        if (aadhaarNumber?.trim()) {
-            const aadhaar = aadhaarNumber.replace(/\s/g, "");
+// Update Aadhaar only when a new value is provided
+if (aadhaarNumber?.trim()) {
+    const aadhaar = aadhaarNumber.replace(/\s/g, "");
 
-            if (!/^[0-9]{12}$/.test(aadhaar)) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Aadhaar number must contain 12 digits"
-                });
-            }
+    if (!/^[0-9]{12}$/.test(aadhaar)) {
+        return res.status(400).json({
+            success: false,
+            message: "Aadhaar number must contain 12 digits"
+        });
+    }
 
-            encryptedAadhaar = encryptIdentity(aadhaar);
-        }
+updatedAadhaar = aadhaar;
+}
 
         // Prepare updated employee information
         const employee = {
@@ -379,10 +494,13 @@ const {
             designation: designation.trim()
         };
 
-       // Prepare additional employee details
+ // Prepare additional employee details
 const details = {
     employeeCode: employeeId.trim().toUpperCase(),
     dateOfBirth,
+
+    // Gender
+ gender: gender?.trim() || null,
     bloodGroup,
     emergencyContact: emergencyContact.trim(),
 
@@ -391,8 +509,8 @@ const details = {
     joiningDate: joiningDate || null,
 
     // Preserve existing encrypted values if fields are blank
-    panNumber: encryptedPan,
-    aadhaarNumber: encryptedAadhaar,
+panNumber: updatedPan,
+aadhaarNumber: updatedAadhaar,
 
     // Keep existing photo if no new photo is uploaded
     photoPath: req.file
@@ -474,5 +592,6 @@ module.exports = {
     fetchEmployeeById,
     addEmployee,
     editEmployee,
-    changeEmployeeStatus
+    changeEmployeeStatus,
+    exportEmployeesCSV
 };

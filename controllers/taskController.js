@@ -3,7 +3,9 @@ const fs = require("fs");
 const taskModel = require("../models/taskModel");
 const { sendNotification } = require("../services/notificationService");
 const { sendMail } = require("../mailService");
-
+const {
+  taskAssignedTemplate
+} = require("../templates/emailTemplates");
 // ==========================================
 // 1. GET ALL TASKS (ADMIN)
 // ==========================================
@@ -131,74 +133,100 @@ const createTask = async (req, res, next) => {
       estimated_hours: estimatedHours,
       assigned_by
     });
+    console.log("========== TASK NOTIFICATION DEBUG ==========");
+
+console.log("Task ID:", task.id);
+console.log("Employee ID:", task.employee_id);
+console.log("Employee Code:", task.employeeCode);
+console.log("Employee Name:", task.employeeName);
+console.log("Socket.IO:", !!req.app.get("io"));
+
+console.log("=============================================");
 
     // 2. Send in-app notification
-    if (task?.employeeCode) {
-      try {
-        await sendNotification(req.app.get("io"), {
-          employeeCode: task.employeeCode,
-          title: "New Task Assigned",
-          message: `A new task "${task.task_name}" has been assigned to you.`,
-          type: "task",
-          referenceId: task.id
-        });
-      } catch (notificationError) {
-        console.error(
-          "Task notification failed:",
-          notificationError.message
+if (task?.employeeCode) {
+    try {
+        const result = await sendNotification(
+            req.app.get("io"),
+            {
+                employeeCode: task.employeeCode,
+                title: "New Task Assigned",
+                message: `A new task "${task.task_name}" has been assigned to you.`,
+                type: "task",
+                referenceId: task.id
+            }
         );
-      }
-    } else {
-      console.error("Employee code missing. Notification skipped.");
+
+        console.log("TASK NOTIFICATION RESULT:", result);
+
+    } catch (notificationError) {
+        console.error(
+            "TASK NOTIFICATION ERROR:",
+            notificationError
+        );
     }
+} else {
+    console.error(
+        "TASK NOTIFICATION SKIPPED:",
+        "Employee code is missing",
+        task
+    );
+}
 
-    // 3. Send email notification
-    if (task?.employeeEmail) {
-      try {
-        const emailSubject = `New Task Assigned - ${task.task_name}`;
+// 3. Send styled task assignment email
+if (task?.employeeEmail) {
+  try {
+    const emailSubject = `New Task Assigned - ${task.task_name}`;
 
-        const emailBody = `
+    // Generate HTML using the existing NIVSEE email template
+    const emailHtml = taskAssignedTemplate({
+      employeeName: task.employeeName,
+      taskName: task.task_name,
+      projectName: task.projectName,
+      description: task.description,
+      deadline: task.deadline,
+      estimatedHours: task.estimated_hours,
+      assignedByName: task.assignedByName
+    });
+
+    // Plain-text fallback + styled HTML email
+    const emailText = `
 Hello ${task.employeeName || "Employee"},
 
 A new task has been assigned to you in NIVSEE CRM.
 
-TASK DETAILS
-------------------------------
-Task Name: ${task.task_name}
+Task: ${task.task_name}
 Project: ${task.projectName || "N/A"}
-Assigned By: ${task.assignedByName || "Admin"}
 Deadline: ${task.deadline || "Not specified"}
 Estimated Hours: ${task.estimated_hours}
-Status: Pending
 
-Please log in to your NIVSEE CRM Employee Dashboard
-to view the task details and start working.
+Please log in to your NIVSEE Employee Portal to view your task.
 
 Regards,
 NIVSEE CRM Team
-        `;
+    `;
 
-        await sendMail(
-          task.employeeEmail,
-          emailSubject,
-          emailBody
-        );
+    await sendMail(
+      task.employeeEmail,
+      emailSubject,
+      emailText,
+      emailHtml
+    );
 
-        console.log(
-          `Task assignment email sent to ${task.employeeEmail}`
-        );
+    console.log(
+      `Styled task assignment email sent to ${task.employeeEmail}`
+    );
 
-      } catch (emailError) {
-        console.error(
-          "Task assignment email failed:",
-          emailError.message
-        );
-      }
-    } else {
-      console.error(
-        "Employee email missing. Task email skipped."
-      );
-    }
+  } catch (emailError) {
+    console.error(
+      "Task assignment email failed:",
+      emailError.message
+    );
+  }
+} else {
+  console.error("Employee email missing. Task email skipped.");
+}
+
 
     // 4. Send response
     return res.status(201).json({

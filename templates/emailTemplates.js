@@ -338,8 +338,88 @@ const taskAssignedTemplate = ({
     });
 };
 
+// Employee welcome email
+const employeeWelcomeTemplate = ({
+    employeeName,
+    employeeEmail,
+    employeeId,
+    department,
+    designation
+}) => {
+    const safeName = escapeHtml(employeeName || "Employee");
+    const safeEmail = escapeHtml(employeeEmail || "");
+    const safeEmployeeId = escapeHtml(employeeId || "");
+    const safeDepartment = escapeHtml(department || "N/A");
+    const safeDesignation = escapeHtml(designation || "N/A");
+
+    const content = `
+        <h2 style="
+            color: #22d3ee;
+            margin: 0 0 18px;
+            font-size: 23px;
+        ">
+            Welcome to NIVSEE!
+        </h2>
+
+        <p style="color:#e2e8f0;line-height:1.7;">
+            Hello <strong>${safeName}</strong>,
+        </p>
+
+        <p style="color:#cbd5e1;line-height:1.8;">
+            Welcome to NIVSEE Technology Private Limited!
+            Your employee account has been successfully created.
+            We are happy to have you as part of our team.
+        </p>
+
+        <div style="
+            background:#0b1b30;
+            border:1px solid #22d3ee;
+            border-radius:10px;
+            padding:20px;
+            margin:24px 0;
+        ">
+            <h3 style="color:#22d3ee;margin:0 0 18px;">
+                Employee Account Details
+            </h3>
+
+            <p style="color:#e2e8f0;line-height:1.8;">
+                <strong>Employee ID:</strong> ${safeEmployeeId}<br/>
+                <strong>Name:</strong> ${safeName}<br/>
+                <strong>Email:</strong> ${safeEmail}<br/>
+                <strong>Department:</strong> ${safeDepartment}<br/>
+                <strong>Designation:</strong> ${safeDesignation}
+            </p>
+        </div>
+
+        <p style="color:#cbd5e1;line-height:1.8;">
+            You can now access your NIVSEE Employee Dashboard
+            using your registered email address and the password
+            provided to you through the approved account setup process.
+        </p>
+
+        <p style="color:#cbd5e1;line-height:1.8;">
+            Please contact your administrator if you need assistance
+            accessing your account.
+        </p>
+
+        <p style="color:#e2e8f0;line-height:1.7;margin-top:28px;">
+            Best wishes,<br/>
+            <strong style="color:#22d3ee;">
+                NIVSEE CRM Team
+            </strong>
+        </p>
+    `;
+
+    return emailLayout({
+        title: "Welcome to NIVSEE Technology",
+        preheader: `Welcome ${employeeName || "to NIVSEE"}! Your employee account is ready.`,
+        content
+    });
+};
+
 module.exports = {
     emailLayout,
     passwordUpdatedTemplate,
-    taskAssignedTemplate
+    taskAssignedTemplate,
+    employeeWelcomeTemplate
 };
