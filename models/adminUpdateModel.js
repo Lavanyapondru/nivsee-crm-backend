@@ -12,6 +12,7 @@ const getActiveEmployeesForUpdates = async (connection) => {
         `SELECT
             e.id,
             e.name,
+            e.email,
             ed.employee_code AS employeeCode
          FROM employees e
          INNER JOIN employee_details ed
@@ -25,8 +26,6 @@ const getActiveEmployeesForUpdates = async (connection) => {
 
     return rows;
 };
-
-
 // 2. Find one active employee using employee code
 const getActiveEmployeeByCode = async (
     connection,
@@ -36,6 +35,7 @@ const getActiveEmployeeByCode = async (
         `SELECT
             e.id,
             e.name,
+            e.email,
             ed.employee_code AS employeeCode
          FROM employees e
          INNER JOIN employee_details ed
@@ -50,12 +50,13 @@ const getActiveEmployeeByCode = async (
     return rows[0] || null;
 };
 
-
 // 3. Create Admin Update and recipient records
 const createAdminUpdate = async ({
     title,
     message,
     category,
+    occasion = null,
+    imagePath = null,
     recipientType,
     employeeCode = null,
     createdBy
@@ -84,9 +85,7 @@ const createAdminUpdate = async ({
             );
 
             if (!employee) {
-                throw new Error(
-                    "Active employee not found."
-                );
+                throw new Error("Active employee not found.");
             }
 
             recipients = [employee];
@@ -109,14 +108,18 @@ const createAdminUpdate = async ({
                 title,
                 message,
                 category,
+                occasion,
+                image_path,
                 recipient_type,
                 created_by
             )
-            VALUES (?, ?, ?, ?, ?)`,
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
                 title,
                 message,
                 category,
+                occasion,
+                imagePath,
                 recipientType,
                 String(createdBy)
             ]
@@ -139,7 +142,6 @@ const createAdminUpdate = async ({
                     employee.employeeCode
                 ]
             );
-
         }
 
         // Commit transaction
@@ -150,12 +152,15 @@ const createAdminUpdate = async ({
             title,
             message,
             category,
+            occasion,
+            imagePath,
             recipientType,
             createdBy,
-            recipients: recipients.map((employee) => ({
-                employeeCode: employee.employeeCode,
-                name: employee.name
-            }))
+          recipients: recipients.map((employee) => ({
+    employeeCode: employee.employeeCode,
+    name: employee.name,
+    email: employee.email
+}))
         };
 
     } catch (error) {
@@ -167,12 +172,10 @@ const createAdminUpdate = async ({
 
     } finally {
 
-        // Release connection back to MySQL pool
+        // Release connection
         connection.release();
-
     }
 };
-
 
 // Export Model functions
 module.exports = {

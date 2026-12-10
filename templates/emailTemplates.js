@@ -74,23 +74,32 @@ const emailLayout = ({ title, preheader, content }) => {
                                 background-color: #0b1b30;
                                 border-bottom: 2px solid #22d3ee;
                             ">
-                                <h1 style="
-                                    margin: 0;
-                                    color: #22d3ee;
-                                    font-size: 28px;
-                                    letter-spacing: 2px;
-                                ">
-                                    NIVSEE
-                                </h1>
+                            
+<img
+    src="https://nivsee.com/public/assets/images/logo_nivsee_1.png"
+    alt="NIVSEE Technology Private Limited"
+    width="180"
+    style="
+        display: block;
+        width: 120px;
+        max-width: 100%;
+        height: auto;
+        margin: 0 auto;
+        border: 0;
+        outline: none;
+        text-decoration: none;
+    "
+/>
 
-                                <p style="
-                                    margin: 8px 0 0;
-                                    color: #a5b9ca;
-                                    font-size: 12px;
-                                    letter-spacing: 2px;
-                                ">
-                                    TECHNOLOGY PRIVATE LIMITED
-                                </p>
+<p style="
+    margin: 12px 0 0;
+    color: #a5b9ca;
+    font-size: 12px;
+    letter-spacing: 2px;
+">
+    TECHNOLOGY PRIVATE LIMITED
+</p>
+
                             </td>
                         </tr>
 
@@ -417,9 +426,344 @@ const employeeWelcomeTemplate = ({
     });
 };
 
+
+// ==========================================
+// LEAVE MANAGEMENT EMAIL TEMPLATES
+// ==========================================
+
+// 1. Employee leave application submitted
+const leaveAppliedTemplate = ({
+    employeeName,
+    leaveType,
+    fromDate,
+    toDate,
+    totalDays,
+    reason
+}) => {
+    const safeName = escapeHtml(employeeName || "Employee");
+    const safeLeaveType = escapeHtml(leaveType || "Leave");
+    const safeFromDate = escapeHtml(fromDate || "");
+    const safeToDate = escapeHtml(toDate || "");
+    const safeTotalDays = escapeHtml(totalDays ?? "");
+    const safeReason = escapeHtml(reason || "Not provided");
+
+    return emailLayout({
+        title: "NIVSEE CRM - Leave Application Submitted",
+        preheader: "Your leave application has been submitted successfully.",
+        content: `
+            <h2 style="color:#22d3ee;margin:0 0 18px;">
+                Leave Application Submitted
+            </h2>
+
+            <p style="color:#e2e8f0;line-height:1.7;">
+                Hello <strong>${safeName}</strong>,
+            </p>
+
+            <p style="color:#cbd5e1;line-height:1.8;">
+                Your leave application has been successfully submitted
+                through the NIVSEE Employee Portal.
+            </p>
+
+            <div style="
+                background:#0b1b30;
+                border:1px solid #22d3ee;
+                border-radius:10px;
+                padding:20px;
+                margin:24px 0;
+            ">
+                <h3 style="color:#22d3ee;margin:0 0 18px;">
+                    Leave Details
+                </h3>
+
+                <p style="color:#e2e8f0;line-height:1.9;">
+                    <strong>Leave Type:</strong> ${safeLeaveType}<br/>
+                    <strong>From Date:</strong> ${safeFromDate}<br/>
+                    <strong>To Date:</strong> ${safeToDate}<br/>
+                    <strong>Total Days:</strong> ${safeTotalDays}<br/>
+                    <strong>Status:</strong>
+                    <span style="color:#fbbf24;">Pending</span>
+                </p>
+
+                <p style="color:#94a3b8;font-size:12px;">
+                    REASON
+                </p>
+
+                <p style="color:#e2e8f0;line-height:1.7;">
+                    ${safeReason}
+                </p>
+            </div>
+
+            <p style="color:#cbd5e1;line-height:1.8;">
+                Your application is awaiting admin review.
+                You can check its status from your Employee Dashboard.
+            </p>
+
+            <p style="color:#e2e8f0;line-height:1.7;margin-top:28px;">
+                Regards,<br/>
+                <strong style="color:#22d3ee;">NIVSEE CRM Team</strong>
+            </p>
+        `
+    });
+};
+
+
+// 2. Employee leave approved
+const leaveApprovedTemplate = ({
+    employeeName,
+    leaveType,
+    fromDate,
+    toDate,
+    totalDays,
+    remarks
+}) => {
+    const safeName = escapeHtml(employeeName || "Employee");
+    const safeLeaveType = escapeHtml(leaveType || "Leave");
+    const safeFromDate = escapeHtml(fromDate || "");
+    const safeToDate = escapeHtml(toDate || "");
+    const safeTotalDays = escapeHtml(totalDays ?? "");
+    const safeRemarks = escapeHtml(remarks || "No additional remarks.");
+
+    return emailLayout({
+        title: "NIVSEE CRM - Leave Approved",
+        preheader: "Your leave application has been approved.",
+        content: `
+            <h2 style="color:#34d399;margin:0 0 18px;">
+                Leave Application Approved
+            </h2>
+
+            <p style="color:#e2e8f0;line-height:1.7;">
+                Hello <strong>${safeName}</strong>,
+            </p>
+
+            <p style="color:#cbd5e1;line-height:1.8;">
+                Your leave application has been reviewed and approved
+                by the administrator.
+            </p>
+
+            <div style="
+                background:#0b1b30;
+                border:1px solid #34d399;
+                border-radius:10px;
+                padding:20px;
+                margin:24px 0;
+            ">
+                <h3 style="color:#34d399;margin:0 0 18px;">
+                    Approved Leave Details
+                </h3>
+
+                <p style="color:#e2e8f0;line-height:1.9;">
+                    <strong>Leave Type:</strong> ${safeLeaveType}<br/>
+                    <strong>From Date:</strong> ${safeFromDate}<br/>
+                    <strong>To Date:</strong> ${safeToDate}<br/>
+                    <strong>Total Days:</strong> ${safeTotalDays}<br/>
+                    <strong>Status:</strong>
+                    <span style="color:#34d399;">Approved</span>
+                </p>
+
+                <p style="color:#94a3b8;font-size:12px;">
+                    ADMIN REMARKS
+                </p>
+
+                <p style="color:#e2e8f0;line-height:1.7;">
+                    ${safeRemarks}
+                </p>
+            </div>
+
+            <p style="color:#cbd5e1;line-height:1.8;">
+                Please refer to your Employee Dashboard for your
+                updated leave history.
+            </p>
+
+            <p style="color:#e2e8f0;line-height:1.7;margin-top:28px;">
+                Regards,<br/>
+                <strong style="color:#22d3ee;">NIVSEE CRM Team</strong>
+            </p>
+        `
+    });
+};
+
+
+// 3. Employee leave rejected
+const leaveRejectedTemplate = ({
+    employeeName,
+    leaveType,
+    fromDate,
+    toDate,
+    totalDays,
+    remarks
+}) => {
+    const safeName = escapeHtml(employeeName || "Employee");
+    const safeLeaveType = escapeHtml(leaveType || "Leave");
+    const safeFromDate = escapeHtml(fromDate || "");
+    const safeToDate = escapeHtml(toDate || "");
+    const safeTotalDays = escapeHtml(totalDays ?? "");
+    const safeRemarks = escapeHtml(remarks || "No additional remarks provided.");
+
+    return emailLayout({
+        title: "NIVSEE CRM - Leave Rejected",
+        preheader: "Your leave application status has been updated.",
+        content: `
+            <h2 style="color:#fb7185;margin:0 0 18px;">
+                Leave Application Rejected
+            </h2>
+
+            <p style="color:#e2e8f0;line-height:1.7;">
+                Hello <strong>${safeName}</strong>,
+            </p>
+
+            <p style="color:#cbd5e1;line-height:1.8;">
+                Your leave application has been reviewed by the
+                administrator. Unfortunately, it has been rejected.
+            </p>
+
+            <div style="
+                background:#0b1b30;
+                border:1px solid #fb7185;
+                border-radius:10px;
+                padding:20px;
+                margin:24px 0;
+            ">
+                <h3 style="color:#fb7185;margin:0 0 18px;">
+                    Leave Details
+                </h3>
+
+                <p style="color:#e2e8f0;line-height:1.9;">
+                    <strong>Leave Type:</strong> ${safeLeaveType}<br/>
+                    <strong>From Date:</strong> ${safeFromDate}<br/>
+                    <strong>To Date:</strong> ${safeToDate}<br/>
+                    <strong>Total Days:</strong> ${safeTotalDays}<br/>
+                    <strong>Status:</strong>
+                    <span style="color:#fb7185;">Rejected</span>
+                </p>
+
+                <p style="color:#94a3b8;font-size:12px;">
+                    ADMIN REMARKS
+                </p>
+
+                <p style="color:#e2e8f0;line-height:1.7;">
+                    ${safeRemarks}
+                </p>
+            </div>
+
+            <p style="color:#cbd5e1;line-height:1.8;">
+                If you need clarification, please contact your
+                administrator.
+            </p>
+
+            <p style="color:#e2e8f0;line-height:1.7;margin-top:28px;">
+                Regards,<br/>
+                <strong style="color:#22d3ee;">NIVSEE CRM Team</strong>
+            </p>
+        `
+    });
+};
+
+
+// ==========================================
+// GREETINGS & WISHES EMAIL TEMPLATE
+// ==========================================
+
+const greetingEmailTemplate = ({
+    employeeName,
+    occasion,
+    message
+}) => {
+    const safeName = escapeHtml(employeeName || "Employee");
+    const safeOccasion = escapeHtml(occasion || "Greetings");
+    const safeMessage = escapeHtml(message || "").replace(/\r?\n/g, "<br/>");
+
+    return emailLayout({
+        title: `NIVSEE CRM - ${safeOccasion}`,
+        preheader: `A special greeting from NIVSEE for ${safeOccasion}.`,
+        content: `
+            <h2 style="
+                color: #22d3ee;
+                margin: 0 0 18px;
+                font-size: 24px;
+                text-align: center;
+            ">
+                ${safeOccasion}
+            </h2>
+
+            <p style="
+                color: #e2e8f0;
+                font-size: 15px;
+                line-height: 1.8;
+            ">
+                Hello <strong>${safeName}</strong>,
+            </p>
+
+            <p style="
+                color: #cbd5e1;
+                font-size: 14px;
+                line-height: 1.8;
+            ">
+                We have a special greeting for you!
+            </p>
+
+            <!-- Greeting Card Image -->
+            <div style="
+                margin: 24px 0;
+                text-align: center;
+            ">
+                <img
+                    src="cid:greetingCard"
+                    alt="${safeOccasion} Greeting Card"
+                    style="
+                        display: block;
+                        width: 100%;
+                        max-width: 500px;
+                        height: auto;
+                        margin: 0 auto;
+                        border-radius: 12px;
+                        border: 1px solid #203b56;
+                    "
+                />
+            </div>
+
+            <!-- Greeting Message -->
+            <div style="
+                background: #0b1b30;
+                border: 1px solid #22d3ee;
+                border-radius: 10px;
+                padding: 20px;
+                margin: 24px 0;
+            ">
+                <p style="
+                    color: #e2e8f0;
+                    font-size: 15px;
+                    line-height: 1.8;
+                    margin: 0;
+                ">
+                    ${safeMessage}
+                </p>
+            </div>
+
+            <p style="
+                color: #e2e8f0;
+                font-size: 14px;
+                line-height: 1.7;
+                margin-top: 28px;
+            ">
+                Best wishes,<br/>
+                <strong style="color: #22d3ee;">
+                    NIVSEE CRM Team
+                </strong>
+            </p>
+        `
+    });
+};
+
+
 module.exports = {
     emailLayout,
     passwordUpdatedTemplate,
     taskAssignedTemplate,
-    employeeWelcomeTemplate
+    employeeWelcomeTemplate,
+    leaveAppliedTemplate,
+    leaveApprovedTemplate,
+    leaveRejectedTemplate,
+
+    // Greeting email
+    greetingEmailTemplate
 };

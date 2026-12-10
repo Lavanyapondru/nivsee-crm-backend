@@ -42,6 +42,26 @@ const applyLeave = async (leaveData) => {
   return result;
 };
 
+
+// Get employee details for leave email notifications
+const getLeaveEmployeeDetails = async (employeeId) => {
+    const query = `
+        SELECT
+            e.id,
+            e.name AS employee_name,
+            e.email AS employee_email,
+            ed.employee_code AS employee_code
+        FROM employees e
+        LEFT JOIN employee_details ed
+            ON ed.employee_id = e.id
+        WHERE e.id = ?
+    `;
+
+    const [rows] = await db.promise().execute(query, [employeeId]);
+
+    return rows[0];
+};
+
 // 2. Get all leave applications
 
 const getAllLeaves = async () => {
@@ -175,6 +195,7 @@ const [updatedRows] = await connection.execute(
   `SELECT
       l.*,
       e.name AS employee_name,
+      e.email AS employee_email,
       ed.employee_code AS employee_code
    FROM leaves l
    JOIN employees e
@@ -202,11 +223,11 @@ return updatedRows[0];
 
 
 
-// Export model functions
 module.exports = {
-  applyLeave,
-  getAllLeaves,
-  getLeavesByEmployee,
-  getLeaveById,
-  updateLeaveStatus,
+    applyLeave,
+    getAllLeaves,
+    getLeavesByEmployee,
+    getLeaveById,
+    updateLeaveStatus,
+    getLeaveEmployeeDetails,
 };

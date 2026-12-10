@@ -3,6 +3,13 @@ const leaveModel = require("../models/leaveModel");
 const {
   sendNotification,
 } = require("../services/notificationService");
+const { sendMail } = require("../mailService");
+
+const {
+    leaveAppliedTemplate,
+    leaveApprovedTemplate,
+    leaveRejectedTemplate,
+} = require("../templates/emailTemplates");
 // ==========================================
 // LEAVE CONTROLLER
 // Handles HTTP requests for Leave Management
@@ -39,7 +46,51 @@ const applyLeave = async (req, res) => {
     };
 
     const result = await leaveModel.applyLeave(leaveData);
+    // Send leave application confirmation email
+try {
+    const employee = await leaveModel.getLeaveEmployeeDetails(employeeId);
 
+    if (employee?.employee_email) {
+        const emailHtml = leaveAppliedTemplate({
+            employeeName: employee.employee_name,
+            leaveType: leaveType || "General",
+            fromDate: formatLeaveDate(fromDate),
+            toDate: formatLeaveDate(toDate),
+            totalDays,
+            reason,
+        });
+
+        const emailSubject = "NIVSEE CRM - Leave Application Submitted";
+
+        const emailText = `
+Hello ${employee.employee_name || "Employee"},
+
+Your leave application has been submitted successfully.
+
+Leave Type: ${leaveType || "General"}
+From Date: ${formatLeaveDate(fromDate)}
+To Date: ${formatLeaveDate(toDate)}
+Total Days: ${totalDays}
+Status: Pending
+
+Regards,
+NIVSEE CRM Team
+        `;
+
+        await sendMail(
+            employee.employee_email,
+            emailSubject,
+            emailText,
+            emailHtml
+        );
+
+        console.log("Leave application email sent successfully.");
+    } else {
+        console.log("Leave application email skipped: Employee email not found.");
+    }
+} catch (emailError) {
+    console.error("Leave Application Email Error:", emailError.message);
+}
     return res.status(201).json({
       message: "Leave application submitted successfully",
       leaveId: result.insertId,
@@ -231,6 +282,63 @@ const toDate = formatLeaveDate(updatedLeave.to_date);
         notificationError.message
       );
     }
+
+    // ==========================================
+// SEND LEAVE APPROVAL / REJECTION EMAIL
+// ==========================================
+
+try {
+    if (updatedLeave.employee_email) {
+        const emailData = {
+            employeeName: updatedLeave.employee_name,
+            leaveType: updatedLeave.leave_type,
+            fromDate: formatLeaveDate(updatedLeave.from_date),
+            toDate: formatLeaveDate(updatedLeave.to_date),
+            totalDays: updatedLeave.total_days,
+            remarks: updatedLeave.admin_remarks,
+        };
+
+        const isApproved = status === "Approved";
+
+        const emailHtml = isApproved
+            ? leaveApprovedTemplate(emailData)
+            : leaveRejectedTemplate(emailData);
+
+        const emailSubject = isApproved
+            ? "NIVSEE CRM - Leave Application Approved"
+            : "NIVSEE CRM - Leave Application Rejected";
+
+        const emailText = `
+Hello ${updatedLeave.employee_name || "Employee"},
+
+Your leave application status has been updated.
+
+Leave Type: ${updatedLeave.leave_type}
+From Date: ${formatLeaveDate(updatedLeave.from_date)}
+To Date: ${formatLeaveDate(updatedLeave.to_date)}
+Total Days: ${updatedLeave.total_days}
+Status: ${status}
+
+Admin Remarks: ${updatedLeave.admin_remarks || "No additional remarks."}
+
+Regards,
+NIVSEE CRM Team
+        `;
+
+        await sendMail(
+            updatedLeave.employee_email,
+            emailSubject,
+            emailText,
+            emailHtml
+        );
+
+        console.log(`Leave ${status} email sent successfully.`);
+    } else {
+        console.log("Leave status email skipped: Employee email not found.");
+    }
+} catch (emailError) {
+    console.error("Leave Status Email Error:", emailError.message);
+}
 
     // 6. Send successful response
     return res.status(200).json({

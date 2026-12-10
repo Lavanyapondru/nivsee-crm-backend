@@ -21,18 +21,21 @@ transporter.verify((error, success) => {
 });
 
 // Reusable email sending function
+
 const sendMail = async (
     userEmail,
     emailSubject,
     emailBody,
-    emailHtml = null
+    emailHtml = null,
+    attachments = []
 ) => {
     try {
         const mailOptions = {
             from: process.env.AUTH_EMAIL,
             to: userEmail,
             subject: emailSubject,
-            text: emailBody
+            text: emailBody,
+            attachments
         };
 
         if (emailHtml) {
@@ -47,9 +50,9 @@ const sendMail = async (
 
     } catch (error) {
         console.error("Email sending failed:", error);
-
         throw error;
     }
 };
+
 
 module.exports = { sendMail };

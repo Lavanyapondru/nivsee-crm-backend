@@ -66,6 +66,11 @@ app.use(
   "/uploads/work-updates",
   express.static(path.join(__dirname, "uploads", "work-updates"))
 );
+// Serve Greetings & Wishes images
+app.use(
+  "/uploads/greetings",
+  express.static(path.join(__dirname, "uploads", "greetings"))
+);
 
 // Register API routes
 app.use("/api/auth", authRoutes);
