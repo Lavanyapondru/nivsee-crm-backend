@@ -17,6 +17,10 @@ const {
     updateEmployeePassword
 } = require("../models/employeeModel");
 
+const {
+    getApprovedLeaveForDate
+} = require("../models/leaveModel");
+
 const adminLogin = async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -136,7 +140,24 @@ const employeeLogin = async (req, res) => {
                 message: "Invalid credentials"
             });
         }
+        
+        // Check whether employee has approved leave today
+const currentDate = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata"
+});
 
+const approvedLeave = await getApprovedLeaveForDate(
+    employee.id,
+    currentDate
+);
+
+if (approvedLeave) {
+    return res.status(403).json({
+        success: false,
+        code: "EMPLOYEE_ON_LEAVE",
+        message: "Invalid login. You are on approved leave today."
+    });
+}
         // Generate employee JWT token
         const token = jwt.sign(
     {

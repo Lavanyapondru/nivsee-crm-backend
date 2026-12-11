@@ -96,6 +96,33 @@ const getLeavesByEmployee = async (employeeId) => {
   return rows;
 };
 
+
+//  Check whether employee has approved leave on a specific date
+const getApprovedLeaveForDate = async (employeeId, currentDate) => {
+  const query = `
+    SELECT
+      id,
+      from_date,
+      to_date,
+      status
+    FROM leaves
+    WHERE employee_id = ?
+      AND status = 'Approved'
+      AND from_date <= ?
+      AND to_date >= ?
+    LIMIT 1
+  `;
+
+  const [rows] = await db.promise().execute(query, [
+    employeeId,
+    currentDate,
+    currentDate,
+  ]);
+
+  return rows[0] || null;
+};
+
+
 // 4. Get one leave application by ID
 const getLeaveById = async (leaveId) => {
   const query = `
@@ -224,10 +251,11 @@ return updatedRows[0];
 
 
 module.exports = {
-    applyLeave,
-    getAllLeaves,
-    getLeavesByEmployee,
-    getLeaveById,
-    updateLeaveStatus,
-    getLeaveEmployeeDetails,
+  applyLeave,
+  getAllLeaves,
+  getLeavesByEmployee,
+  getLeaveById,
+  updateLeaveStatus,
+  getLeaveEmployeeDetails,
+  getApprovedLeaveForDate,
 };

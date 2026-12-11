@@ -41,6 +41,7 @@ const removeUploadedFiles = (files) => {
 // ==========================================
 
 
+
 const createEmployeeWorkUpdate = async (req, res, next) => {
   try {
     const employeeId = req.user.id;
@@ -58,7 +59,7 @@ const createEmployeeWorkUpdate = async (req, res, next) => {
       });
     }
 
-    // Multer may return repeated fields as an array.
+    // Read and parse hourly entries
     const rawEntries = req.body.entries;
     const entriesJson = Array.isArray(rawEntries)
       ? rawEntries[0]
@@ -68,7 +69,7 @@ const createEmployeeWorkUpdate = async (req, res, next) => {
 
     try {
       entries = JSON.parse(entriesJson);
-    } catch {
+    } catch (error) {
       removeUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
@@ -84,7 +85,8 @@ const createEmployeeWorkUpdate = async (req, res, next) => {
       removeUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
-        message: "Nine required hourly entries are needed. The tenth entry is optional.",
+        message:
+          "Nine required hourly entries are needed. The tenth entry is optional.",
       });
     }
 
@@ -94,11 +96,22 @@ const createEmployeeWorkUpdate = async (req, res, next) => {
       const entry = entries[index];
       const slot = HOURLY_SLOTS[index];
 
+      const description = entry?.description?.trim() || "";
+
+      const screenshotFile =
+        req.files?.[`screenshot_${index}`]?.[0];
+
+      // Skip 7 PM - 8 PM when completely empty
       if (
-        !entry ||
-        typeof entry.description !== "string" ||
-        !entry.description.trim()
+        slot.optional &&
+        !description &&
+        !screenshotFile
       ) {
+        continue;
+      }
+
+      // Description is required for every filled slot
+      if (!description) {
         removeUploadedFiles(req.files);
         return res.status(400).json({
           success: false,
@@ -106,19 +119,17 @@ const createEmployeeWorkUpdate = async (req, res, next) => {
         });
       }
 
-      const screenshotFile =
-        req.files?.[`screenshot_${index}`]?.[0];
-
       validatedEntries.push({
         startTime: slot.startTime,
         endTime: slot.endTime,
-        description: entry.description.trim(),
+        description,
         screenshot: screenshotFile
           ? `/uploads/work-updates/${screenshotFile.filename}`
           : null,
       });
     }
 
+    // Save work update
     const report = await workUpdateModel.createWorkUpdate(
       employeeId,
       reportDate,
@@ -130,8 +141,16 @@ const createEmployeeWorkUpdate = async (req, res, next) => {
       message: "Daily work updates submitted successfully.",
       data: report,
     });
+
   } catch (error) {
     removeUploadedFiles(req.files);
+
+    if (error.code === "ATTENDANCE_NOT_ACTIVE") {
+      return res.status(403).json({
+        success: false,
+        message: error.message,
+      });
+    }
 
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({
@@ -143,9 +162,6 @@ const createEmployeeWorkUpdate = async (req, res, next) => {
     next(error);
   }
 };
-
-
-
 
 
 // ==========================================

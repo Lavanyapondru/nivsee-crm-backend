@@ -11,11 +11,37 @@ const createWorkUpdate = async (
   reportDate,
   entries
 ) => {
+  
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
+// Verify employee has an active attendance record
+// for the report date. Lock the row to prevent a
+// simultaneous checkout and report submission.
+const [attendanceRows] = await connection.execute(
+`SELECT id, check_out, status
+ FROM attendance
+ WHERE employee_id = ?
+ AND attendance_date = ?
+ ORDER BY check_in DESC
+ LIMIT 1
+   FOR UPDATE`,
+  [employeeId, reportDate]
+);
 
+if (
+  attendanceRows.length === 0 ||
+  attendanceRows[0].check_out !== null ||
+  !["working", "on_break"].includes(attendanceRows[0].status)
+) {
+  const error = new Error(
+    "Work Updates can only be submitted while you are checked in."
+  );
+
+  error.code = "ATTENDANCE_NOT_ACTIVE";
+  throw error;
+}
     // Create the daily report
     const [reportResult] = await connection.execute(
       `INSERT INTO work_updates (
@@ -67,11 +93,12 @@ const createWorkUpdate = async (
 
 const getWorkUpdateById = async (workUpdateId) => {
   const [reports] = await pool.execute(
-    `SELECT
-      wu.*,
-      e.name AS employeeName,
-      e.email AS employeeEmail,
-      ed.employee_code AS employeeCode
+  `SELECT
+    wu.*,
+    DATE_FORMAT(wu.report_date, '%Y-%m-%d') AS reportDate,
+    e.name AS employeeName,
+    e.email AS employeeEmail,
+    ed.employee_code AS employeeCode
      FROM work_updates wu
      INNER JOIN employees e
        ON wu.employee_id = e.id
@@ -93,10 +120,11 @@ const getWorkUpdateById = async (workUpdateId) => {
     [workUpdateId]
   );
 
-  return {
+ return {
     ...reports[0],
+    report_date: reports[0].reportDate,
     entries
-  };
+};
 };
 
 
@@ -106,11 +134,12 @@ const getWorkUpdateById = async (workUpdateId) => {
 
 const getEmployeeWorkUpdates = async (employeeId) => {
   const [reports] = await pool.execute(
-    `SELECT
-      wu.*,
-      e.name AS employeeName,
-      e.email AS employeeEmail,
-      ed.employee_code AS employeeCode
+ `SELECT
+    wu.*,
+    DATE_FORMAT(wu.report_date, '%Y-%m-%d') AS reportDate,
+    e.name AS employeeName,
+    e.email AS employeeEmail,
+    ed.employee_code AS employeeCode
      FROM work_updates wu
      INNER JOIN employees e
        ON wu.employee_id = e.id
@@ -136,12 +165,13 @@ const getEmployeeWorkUpdates = async (employeeId) => {
     reportIds
   );
 
-  return reports.map((report) => ({
+return reports.map((report) => ({
     ...report,
+    report_date: report.reportDate,
     entries: entries.filter(
-      (entry) => entry.work_update_id === report.id
+        (entry) => entry.work_update_id === report.id
     )
-  }));
+}));
 };
 
 
@@ -150,14 +180,15 @@ const getEmployeeWorkUpdates = async (employeeId) => {
 // ==========================================
 
 const getAllWorkUpdates = async (filters = {}) => {
-  let query = `
+let query = `
     SELECT
-      wu.*,
-      e.name AS employeeName,
-      e.email AS employeeEmail,
-      ed.employee_code AS employeeCode,
-      e.department AS department,
-      e.designation AS designation
+        wu.*,
+        DATE_FORMAT(wu.report_date, '%Y-%m-%d') AS reportDate,
+        e.name AS employeeName,
+        e.email AS employeeEmail,
+        ed.employee_code AS employeeCode,
+        e.department AS department,
+        e.designation AS designation
     FROM work_updates wu
     INNER JOIN employees e
       ON wu.employee_id = e.id
@@ -202,12 +233,13 @@ const getAllWorkUpdates = async (filters = {}) => {
     reportIds
   );
 
-  return reports.map((report) => ({
+return reports.map((report) => ({
     ...report,
+    report_date: report.reportDate,
     entries: entries.filter(
-      (entry) => entry.work_update_id === report.id
+        (entry) => entry.work_update_id === report.id
     )
-  }));
+}));
 };
 
 
